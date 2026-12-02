@@ -172,10 +172,14 @@ export function mapDocToOrder(doc: CustomerOrderDocument): Order {
     const gallery = prod?.gallery?.filter((g): g is { image: NonNullable<typeof g.image> } => g.image != null)
     const photos = catalogProductImages({ cover: prod?.cover, gallery })
     const productType = i.productType ?? prod?.productType ?? 'tile'
+    const snapshotName = typeof i.productName === 'string' ? i.productName.trim() : ''
+    const prodFullName =
+      prod && 'fullName' in prod && typeof prod.fullName === 'string' ? prod.fullName.trim() : ''
+    const prodName = typeof prod?.name === 'string' ? prod.name.trim() : ''
 
     return {
       productId: String(prod?.id || i.product || ''),
-      productName: i.productName || prod?.name || 'قطعه',
+      productName: snapshotName || prodFullName || prodName || 'قطعه',
       productSlug: prod?.slug || '',
       productSku: i.productSku || prod?.sku || '',
       productImage: photos.primary,
@@ -210,6 +214,8 @@ export function mapDocToOrder(doc: CustomerOrderDocument): Order {
     storeName: userObj?.companyName || '',
     customerName: userObj?.fullName ?? '',
     customerPhone: userObj?.phone || '',
+    nationalCode: userObj?.nationalCode?.trim() || undefined,
+    economicCode: userObj?.economicCode?.trim() || undefined,
     warehouseName: doc.warehouseName ?? (typeof doc.warehouse === 'object' ? doc.warehouse?.name : undefined),
     deliveryAddress: doc.deliveryAddress || userObj?.address || '',
     notes: doc.notes ?? '',

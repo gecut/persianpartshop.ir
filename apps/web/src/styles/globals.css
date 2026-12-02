@@ -532,12 +532,12 @@ h6 {
 }
 
 /* --------------------------------------------------------------------------
-   PRINT STYLES FOR OFFICIAL PRE-INVOICE
+   PRINT STYLES FOR OFFICIAL A5 PROFORMA INVOICE
    -------------------------------------------------------------------------- */
 @media print {
   @page {
-    size: A4 portrait;
-    margin: 10mm;
+    size: A5 portrait;
+    margin: 8mm;
   }
 
   html,
@@ -589,26 +589,32 @@ h6 {
     display: none !important;
   }
 
-  /* 5. Printable invoice sheet container reset with comfortable side padding */
-  #printable-invoice {
+  /* 5. Printable A5 invoice sheet container reset (@page supplies 8mm margins) */
+  #printable-invoice,
+  .proforma-print-sheet {
     display: block !important;
     position: static !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 auto !important;
-    padding: 0 20px !important;
+    padding: 0 !important;
     box-shadow: none !important;
     border: none !important;
     background: var(--background) !important;
     border-radius: 0 !important;
+    font-size: 9pt !important;
   }
 
-  #printable-invoice thead {
+  #printable-invoice thead,
+  .proforma-print-sheet thead {
     display: table-header-group;
   }
 
-  #printable-invoice tr {
+  #printable-invoice tr,
+  .proforma-print-sheet tr,
+  .proforma-keep-together {
     break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
 

@@ -5,6 +5,7 @@ import { validateTransitionBeforeChange } from './_validate-transition.before-ch
 import { isSalesManager, canCreateOrder, canUpdateOrder } from '../../access/roles'
 import { lockOrderBeforeOperation } from './_lock-order.before-operation'
 import { notifyOrderAfterChange } from './_notify-order.after-change'
+import { proformaPdfEndpoint } from './_proforma.endpoint'
 
 export const Orders: CollectionConfig = {
   slug: 'orders',
@@ -24,6 +25,7 @@ export const Orders: CollectionConfig = {
     update: canUpdateOrder,
     delete: () => false,
   },
+  endpoints: [proformaPdfEndpoint],
   hooks: {
     beforeOperation: [lockOrderBeforeOperation],
     beforeValidate: [prepareOrderBeforeValidate],

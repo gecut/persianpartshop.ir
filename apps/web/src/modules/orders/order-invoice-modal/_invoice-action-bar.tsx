@@ -1,54 +1,148 @@
-import { Button } from "@heroui/react"
-import { PrinterIcon, XIcon, ArrowRightIcon } from "@/components/ui/icons"
+import { Button, Spinner } from '@heroui/react'
+import { DownloadMinimalisticIcon, ShareIcon } from '@solar-icons/react/linear'
+import { ArrowRightIcon, PrinterIcon, XIcon } from '@/components/ui/icons'
 
 interface InvoiceActionBarProps {
-  formattedInvoiceNumber: string;
-  onClose: () => void;
-  onPrint: () => void;
+  formattedInvoiceNumber: string
+  hasPdf: boolean
+  isLoading: boolean
+  isDownloading: boolean
+  isSharing: boolean
+  isPrinting: boolean
+  canShare: boolean
+  isOffline: boolean
+  isCancelled: boolean
+  onClose: () => void
+  onDownload: () => void
+  onShare: () => void
+  onPrint: () => void
 }
 
-export function InvoiceActionBar({ formattedInvoiceNumber, onClose, onPrint }: InvoiceActionBarProps) {
+export function InvoiceActionBar({
+  formattedInvoiceNumber,
+  hasPdf,
+  isLoading,
+  isDownloading,
+  isSharing,
+  isPrinting,
+  canShare,
+  isOffline,
+  isCancelled,
+  onClose,
+  onDownload,
+  onShare,
+  onPrint,
+}: InvoiceActionBarProps) {
+  const isPdfBusy = isDownloading || isLoading
+  const pdfActionsDisabled = isCancelled || (isOffline && !hasPdf)
+
   return (
-    <div className="w-full max-w-4xl bg-surface rounded-2xl p-2.5 sm:p-3 mb-3 sm:mb-4 shadow-xl flex items-center justify-between gap-2 sm:gap-3 no-print sticky top-2 z-10 box-border">
-      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-        <Button
-          type="button"
-          onPress={onClose}
-          aria-label="بازگشت"
-          className="h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl bg-muted/10 hover:bg-muted/15 text-foreground text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
-        >
-          <ArrowRightIcon size={16} />
-          <span>بازگشت</span>
-        </Button>
-        <div className="hidden sm:flex flex-col">
-          <span className="text-xs font-extrabold text-foreground">
-            پیش‌فاکتور سفارش
-          </span>
-          <span className="text-[11px] text-muted">
-            {formattedInvoiceNumber}
-          </span>
+    <div
+      className="w-full max-w-[560px] bg-surface border border-border/70 rounded-2xl p-2.5 sm:p-3 mb-3 sm:mb-4 shadow-xl flex flex-col gap-2.5 no-print sticky top-2 z-10 box-border"
+      dir="rtl"
+    >
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <Button
+            type="button"
+            size="sm"
+            variant="tertiary"
+            onPress={onClose}
+            aria-label="بازگشت"
+            className="shrink-0"
+          >
+            <ArrowRightIcon size={16} aria-hidden="true" />
+            <span>بازگشت</span>
+          </Button>
+          <div className="flex flex-col min-w-0">
+            <span className="text-xs font-extrabold text-foreground truncate">
+              پیش‌فاکتور رسمی (A5)
+            </span>
+            <span className="text-[11px] text-muted truncate">
+              شماره <bdi dir="ltr">{formattedInvoiceNumber}</bdi>
+            </span>
+          </div>
         </div>
-      </div>
-
-      <div className="flex items-center gap-1.5 sm:gap-2">
-        <Button
-          type="button"
-          onPress={onPrint}
-          className="h-9 sm:h-10 px-3 sm:px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
-        >
-          <PrinterIcon size={16} />
-          <span>چاپ / ذخیره PDF</span>
-        </Button>
 
         <Button
           type="button"
+          isIconOnly
+          size="sm"
+          variant="ghost"
           onPress={onClose}
           aria-label="بستن"
-          className="size-9 sm:size-10 rounded-xl bg-muted/10 hover:bg-muted/20 text-muted hover:text-foreground flex items-center justify-center cursor-pointer transition-colors"
+          className="shrink-0 text-muted"
         >
-          <XIcon size={16} />
+          <XIcon size={16} aria-hidden="true" />
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="primary"
+          onPress={onDownload}
+          isPending={isPdfBusy}
+          isDisabled={pdfActionsDisabled}
+          className="flex-1 min-w-[120px]"
+        >
+          {({ isPending }) => (
+            <>
+              {isPending ? (
+                <Spinner color="current" size="sm" />
+              ) : (
+                <DownloadMinimalisticIcon size={16} aria-hidden="true" />
+              )}
+              <span>{isDownloading ? 'در حال دریافت...' : 'دانلود PDF'}</span>
+            </>
+          )}
+        </Button>
+
+        {canShare && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onPress={onShare}
+            isPending={isSharing}
+            isDisabled={pdfActionsDisabled || isLoading}
+            className="flex-1 min-w-[110px]"
+          >
+            {({ isPending }) => (
+              <>
+                {isPending ? (
+                  <Spinner color="current" size="sm" />
+                ) : (
+                  <ShareIcon size={16} aria-hidden="true" />
+                )}
+                <span>اشتراک‌گذاری</span>
+              </>
+            )}
+          </Button>
+        )}
+
+        <Button
+          type="button"
+          size="sm"
+          variant="tertiary"
+          onPress={onPrint}
+          isPending={isPrinting}
+          isDisabled={isCancelled}
+          className="flex-1 min-w-[104px]"
+        >
+          {({ isPending }) => (
+            <>
+              {isPending ? (
+                <Spinner color="current" size="sm" />
+              ) : (
+                <PrinterIcon size={16} aria-hidden="true" />
+              )}
+              <span>چاپ A5</span>
+            </>
+          )}
         </Button>
       </div>
     </div>
-  );
+  )
 }

@@ -59,6 +59,8 @@ export interface Order {
   storeName: string
   customerName: string
   customerPhone: string
+  nationalCode?: string
+  economicCode?: string
   deliveryAddress: string
   notes?: string
   cancellationDeadline?: string
