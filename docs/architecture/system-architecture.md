@@ -1,15 +1,18 @@
 # 05 — Architecture, contracts and deployment configuration
 
-Reviewed: 2026-11-07. Deployed infrastructure state is [UNKNOWN]; repository configuration is described below.
+Reviewed: 2026-12-02. Deployed infrastructure state is [UNKNOWN]; repository configuration is described below.
 
 ## Runtime boundaries
 
 ```mermaid
 flowchart LR
     Web[React SPA] -->|oRPC over HTTP| API[Hono on Bun]
+    Web -->|Bearer JWT GET /api/orders/:id/proforma.pdf| API
     Catalog[Next.js public Catalog / ISR] -->|Payload SDK / admins API key| CMS
     API -->|Payload REST SDK and service key| CMS[Payload on Next.js]
+    API -->|Service API-Key GET /api/orders/proforma-pdf| CMS
     CMS -->|Local API and transactions| DB[(PostgreSQL)]
+    CMS -->|Typst NodeCompiler + Vazirmatn TTF| PDF[A5 Portrait PDF]
     Web -.-> Contract[packages/contract]
     API -.-> Contract
     Catalog -.-> Contract
@@ -24,9 +27,11 @@ API business data goes through [CMS SDK](../../apps/cms/src/sdk.ts); the running
 
 ## Actual contract surface
 
-`supplyRequest` defines preview, submit, list, detail and cancel in the shared contract. The API maps CMS snapshots into a customer DTO and scopes history to the authenticated customer. CMS owns final validation, snapshots and serialized status transitions; inquiry stock is excluded from exact warehouse availability and reservations.
+`supplyRequest` defines preview, submit, list, detail and cancel in the shared contract. `supplyRequest.preview` returns deterministically sorted `warehouses` (`SupplyWarehouseSchema`), `supplyRequest.submit` accepts an optional `warehouseId` (auto-assigned deterministically in CMS when omitted), and both `SupplyRequestSchema` and `ActivityFeedItemSchema` (`kind: 'supply'`) carry `warehouseName` (plus `warehouseCode` on `SupplyRequestSchema`). The API maps CMS snapshots into a customer DTO and scopes history to the authenticated customer. CMS owns final validation, snapshots and serialized status transitions; inquiry stock is excluded from exact warehouse availability and reservations.
 
 The root [appContract](../../packages/contract/src/index.ts) exports `health`, `echo`, `auth`, `catalog`, `shopping`, `customer`, `user`, `order`, `plan`, `warehouse`, `supplyRequest`, `activityFeed` and `offline`. Catalog uses separate shared Zod `catalogOperations` for native CMS REST reads, independently of the commerce oRPC router. There is no `system` router in the current root, despite a stale source comment referring to it.
+
+[`packages/contract/src/catalog.ts`](../../packages/contract/src/catalog.ts) is the SSOT for tile specifications and computed naming: `PRODUCT_GLAZE_OPTIONS` (12 values), `PRODUCT_COLOR_OPTIONS` (41 normalized values) with `normalizeProductColor`, `ProductThicknessMmSchema` (`0.1`–`200` mm), and `computeProductFullName`. Commerce catalog DTOs (`CatalogProductSchema`, `CatalogProductDetailSchema`, `CatalogRecordSchema`) include `baseName`, `fullName`, `glaze`, `thicknessMm`, and `supplyWarehouses` (alongside `hasSupplySource`), while `CatalogBrowseInputSchema` and `PublicCatalogBrowseSchema` / `PublicCatalogFacetsSchema` support `glazes` filtering/faceting. Both commerce API mappers and CMS public catalog mappers populate customer-facing `name` from `fullName || name`.
 
 Relevant names are `auth.session`, `catalog.getById`, `order.pricing.validateCart`, `order.submit`, `order.cancel`, `order.prepareReorder`, `warehouse.availability`, and `shopping.createOrder`. The latter delegates to the same submit implementation. Do not use former conceptual names such as `getBySlug`, `cancelByCustomer`, `system.previewCsvImport` or `getGlobalConfig` as executable API documentation.
 
@@ -34,13 +39,28 @@ Relevant names are `auth.session`, `catalog.getById`, `order.pricing.validateCar
 
 Stock CSV endpoints are Payload collection endpoints: `/api/warehouse-stock/preview`, `/apply`, `/export`; their data schemas are in the shared contract. They are not oRPC `system` procedures. Payload Admin endpoints and Hono health/media routes also exist outside oRPC.
 
-Contracts contain a mixture of specific schemas and legacy permissive outputs (`z.any`/unions); contract-first does not mean every response is strictly validated. Changed order submit/detail/cancel boundaries use `CustomerOrderDocumentSchema`; persistence shapes remain defined by CMS collections, with generated types.
+Contracts contain a mixture of specific schemas and legacy permissive outputs (`z.any`/unions); contract-first does not mean every response is strictly validated. Changed order submit/detail/cancel boundaries use `CustomerOrderDocumentSchema` (including optional `user.nationalCode` and `user.economicCode`); persistence shapes remain defined by CMS collections, with generated types.
 
-Catalog has strict DTOs for bootstrap, browse and product through `@persianpart/contract/public-catalog`, separate from the commerce contract root. CMS owns the single policy compiler, parameterized derived-price/stock query, explain and mapping. Its endpoint uses the existing active admins service identity and Local API reads preserve access control. Catalog reads it directly through Payload SDK with server-only credentials and ISR; preview stays inside the CMS manager session. Catalog and Web own their presentation independently and have no cross-links or direct build/runtime dependency. See [Catalog](public-catalog.md) for access/freshness details.
+Catalog has strict DTOs for bootstrap, browse and product through `@persianpart/contract/public-catalog`, separate from the commerce contract root. CMS owns the single policy compiler, parameterized derived-price/stock query, explain and mapping (including `glaze`, `thicknessMm`, and `COALESCE(NULLIF(p.full_name, ''), p.name)` search/sort). Its endpoint uses the existing active admins service identity and Local API reads preserve access control. Catalog reads it directly through Payload SDK with server-only credentials and ISR; preview stays inside the CMS manager session. Catalog and Web own their presentation independently and have no cross-links or direct build/runtime dependency. See [Catalog](public-catalog.md) for access/freshness details.
+
+## Proforma PDF generation (A5 portrait)
+
+Server-side proforma invoice generation produces an A5 portrait (`148×210mm`) PDF without browser/Chromium dependencies:
+
+- **CMS Typst renderer (`apps/cms`):**
+  - [`render-proforma.ts`](../../apps/cms/src/modules/proforma-pdf/render-proforma.ts) uses a singleton `@myriaddreamin/typst-ts-node-compiler` (`0.7.0`) `NodeCompiler` configured with static `Vazirmatn` TTF fonts (`apps/cms/public/fonts/Vazirmatn-Regular.ttf`, `Vazirmatn-Bold.ttf`, `Vazirmatn-ExtraBold.ttf`) and a virtual shadow-mapped logo (`apps/cms/public/assets/persian-part-logo.png`).
+  - [`apps/cms/next.config.ts`](../../apps/cms/next.config.ts) lists `@myriaddreamin/typst-ts-node-compiler` in `serverExternalPackages` and traces `./public/fonts/*.ttf` and `./public/assets/*` via `outputFileTracingIncludes`.
+  - The Typst layout enforces `paper: "a5", flipped: false`, RTL Persian typography, repeating table headers across pages (`table.header(repeat: true)`), non-breaking summary/signature blocks (`block(breakable: false)`), string-literal escaping (`#t("...")`) to prevent Typst markup injection, buyer `nationalCode`/`economicCode` fields, and `shouldAppendDimension` deduplication when `productName` already contains dimensions.
+  - Payload endpoint `GET /api/orders/proforma-pdf?id=<orderId>` ([`_proforma.endpoint.ts`](../../apps/cms/src/collections/orders/_proforma.endpoint.ts)) restricts access to active admin/service roles (`superadmin`, `manager`, `support`, `service`), fetches the order at `depth: 2`, returns `409` for cancelled orders, and responds with `application/pdf`, `Cache-Control: private, no-store`, and `X-Content-Type-Options: nosniff`.
+- **Authenticated API proxy (`apps/api`):**
+  - Hono route `GET /api/orders/:id/proforma.pdf` (`createProformaPdfHandler` in [`apps/api/src/server.ts`](../../apps/api/src/server.ts)) validates the bearer JWT and customer/admin status via `createContext` (`401`/`403`/`503`), verifies ownership with `findAndAuthorizeOrder` (`404` when missing or not owned), rejects cancelled orders (`409`), calls the CMS endpoint with `CMS_API_KEY` under a 10-second timeout (`DEFAULT_PROFORMA_UPSTREAM_TIMEOUT_MS = 10_000`), validates `%PDF-` magic bytes and `Content-Type`, and returns the PDF with sanitized `Content-Disposition: inline; filename="proforma-<orderNumber>.pdf"`, `Cache-Control: private, no-store`, and `X-Content-Type-Options: nosniff`.
+- **Cross-device web modal (`apps/web`):**
+  - [`_use-proforma-pdf.ts`](../../apps/web/src/modules/orders/order-invoice-modal/_use-proforma-pdf.ts) and [`order-invoice-modal.tsx`](../../apps/web/src/modules/orders/order-invoice-modal/order-invoice-modal.tsx) fetch the PDF with bearer JWT (`20s` client timeout, `%PDF-` validation, per-order `Blob` URL cache) into an A5-proportioned preview (`max-w-[560px]`) displaying `nationalCode`/`economicCode` and deduplicated item dimensions.
+  - Actions adapt across devices: `downloadPdf()` uses `<a download>` on desktop/Android and opens the Blob URL on iOS (`resolveDownloadStrategy`); `sharePdf()` uses `navigator.canShare({ files })` + `navigator.share` on supporting mobile/PWA browsers; `printPdf()` prints via a hidden `iframe` on online desktop and falls back on mobile/standalone/offline/failure to HTML `window.print()` styled with `@page { size: A5 portrait; margin: 8mm; }` in [`globals.css`](../../apps/web/src/styles/globals.css).
 
 ## Transport and errors
 
-Hono serves oRPC at `/api/rpc`. Context resolves bearer JWT and CMS account state; `requireAuth`/`requireAdmin` wrap selected procedures. Server-side `call` tests exercise procedures but do not by themselves prove socket, JWT or middleware integration.
+Hono serves oRPC at `/api/rpc` and non-oRPC routes such as `/api/orders/:id/proforma.pdf` and `/api/media/*`. Context resolves bearer JWT and CMS account state; `requireAuth`/`requireAdmin` wrap selected procedures. Server-side `call` tests exercise procedures but do not by themselves prove socket, JWT or middleware integration.
 
 Defined codes include `BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `INSUFFICIENT_STOCK`, `CANCELLATION_DEADLINE_EXPIRED`, `INVALID_STATUS_TRANSITION`; permission lookup failures can raise `SERVICE_UNAVAILABLE`. Exact error/data/status shape depends on each contract and handler. Do not promise a universal SKU/stock/quantity error payload or HTTP 400 for every custom code.
 
