@@ -7,6 +7,7 @@ import { InStockFilter } from "./_in-stock-filter"
 import { SortFilter } from "./_sort-filter"
 import { DimensionSelect } from "./_dimension-select"
 import { GradeFilter } from "./_grade-filter"
+import { GlazeFilter } from "./_glaze-filter"
 
 
 export interface FilterDrawerProps {
@@ -33,6 +34,7 @@ export function FilterDrawer({
 
   const [isSortOpen, setIsSortOpen] = useState(false);
   const [isDimOpen, setIsDimOpen] = useState(false);
+  const [isGlazeOpen, setIsGlazeOpen] = useState(false);
 
   return (
     <Drawer>
@@ -89,6 +91,14 @@ export function FilterDrawer({
 
               {/* Quality Grade */}
               <GradeFilter filters={filters} toggleArrayFilter={toggleArrayFilter} />
+
+              {/* Glaze */}
+              <GlazeFilter
+                filters={filters}
+                dispatchFilter={dispatchFilter}
+                isOpen={isGlazeOpen}
+                onOpenChange={setIsGlazeOpen}
+              />
 
             </Drawer.Body>
 

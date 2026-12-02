@@ -121,9 +121,18 @@ export function ProductListView() {
       });
   }, [navigate, productId]);
 
+  const supplyWarehouses = useMemo(() => {
+    if (!supplyId) return [];
+    const matchedProduct = products.find((p) => Number(p.id) === supplyId);
+    if (matchedProduct?.supplyWarehouses.length) return matchedProduct.supplyWarehouses;
+    const record = catalogById[String(supplyId)];
+    if (record?.supplyWarehouses?.length) return record.supplyWarehouses;
+    return supplyDraft?.availableWarehouses ?? [];
+  }, [supplyId, products, catalogById, supplyDraft?.availableWarehouses]);
+
   const handleOpenSupplyRequest = useCallback(
     (product: Product) => {
-      if (supplyDraftStore.open(Number(product.id))) clearSelection();
+      if (supplyDraftStore.open(Number(product.id), product.supplyWarehouses)) clearSelection();
     },
     [clearSelection]
   );
@@ -284,6 +293,7 @@ export function ProductListView() {
         <ProductOrderCta
           activeFlow={activeFlow}
           supplyId={supplyId}
+          supplyWarehouses={supplyWarehouses}
           selectedCount={selectedCount}
           busy={busy}
           warehouse={warehouse}

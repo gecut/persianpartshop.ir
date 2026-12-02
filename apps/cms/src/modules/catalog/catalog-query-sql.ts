@@ -49,6 +49,7 @@ export function catalogQuerySQL(options: CatalogQuery) {
           brand: 'brand_id',
           dimension: 'dimension_id',
           color: 'color',
+          glaze: 'glaze',
           grade: 'grade',
           status: 'catalog_status',
         } as const
@@ -69,7 +70,7 @@ export function catalogQuerySQL(options: CatalogQuery) {
       case 'search': {
         const escaped = `%${predicate.value.replace(/[\\%_]/g, '\\$&')}%`
         const pattern = param(escaped)
-        return `(${['p.name', 'p.sku', "COALESCE(p.color,'')", "COALESCE(b.name,'')", "COALESCE(d.name,'')"].map((column) => `${normalize(column)} LIKE ${pattern}`).join(' OR ')} OR EXISTS (SELECT 1 FROM products_rels r JOIN tags t ON t.id=r.tags_id WHERE r.parent_id=p.id AND r.path='tags' AND ${normalize('t.name')} LIKE ${pattern}))`
+        return `(${["COALESCE(NULLIF(p.full_name, ''), p.name)", 'p.sku', "COALESCE(p.color::text,'')", "COALESCE(b.name,'')", "COALESCE(d.name,'')"].map((column) => `${normalize(column)} LIKE ${pattern}`).join(' OR ')} OR EXISTS (SELECT 1 FROM products_rels r JOIN tags t ON t.id=r.tags_id WHERE r.parent_id=p.id AND r.path='tags' AND ${normalize('t.name')} LIKE ${pattern}))`
       }
     }
   }
@@ -84,7 +85,7 @@ export function catalogQuerySQL(options: CatalogQuery) {
     target += ` AND p.family_id = ${param(input.familyId)}::bigint`
   }
   const sort = {
-    default: 'p.name ASC, p.id ASC',
+    default: "COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC",
     newest: 'p.created_at DESC, p.id DESC',
     oldest: 'p.created_at ASC, p.id ASC',
     cheapest: 'p.catalog_price ASC NULLS LAST, p.id ASC',
@@ -95,7 +96,8 @@ export function catalogQuerySQL(options: CatalogQuery) {
     'brands', COALESCE((SELECT json_agg(x ORDER BY x.name, x.id) FROM (SELECT DISTINCT b.id,b.name FROM matching p JOIN brands b ON b.id=p.brand_id) x),'[]'::json),
     'dimensions', COALESCE((SELECT json_agg(json_build_object('id',x.id,'name',x.name) ORDER BY x.products DESC,x.width,x.id) FROM (SELECT d.id,d.name,d.width,COUNT(*) AS products FROM matching p JOIN dimensions d ON d.id=p.dimension_id GROUP BY d.id,d.name,d.width) x),'[]'::json),
     'tags', COALESCE((SELECT json_agg(x ORDER BY x.name, x.id) FROM (SELECT DISTINCT t.id,t.name FROM matching p JOIN products_rels r ON r.parent_id=p.id AND r.path='tags' JOIN tags t ON t.id=r.tags_id) x),'[]'::json),
-    'colors', COALESCE((SELECT json_agg(x.color ORDER BY x.color) FROM (SELECT DISTINCT color FROM matching WHERE color IS NOT NULL AND color <> '') x),'[]'::json),
+    'colors', COALESCE((SELECT json_agg(x.color ORDER BY x.color) FROM (SELECT DISTINCT color::text AS color FROM matching WHERE color IS NOT NULL AND color::text <> '') x),'[]'::json),
+    'glazes', COALESCE((SELECT json_agg(x.glaze ORDER BY x.glaze) FROM (SELECT DISTINCT glaze::text AS glaze FROM matching WHERE glaze IS NOT NULL AND glaze::text <> '') x),'[]'::json),
     'grades', COALESCE((SELECT json_agg(x.grade ORDER BY x.grade) FROM (SELECT DISTINCT grade FROM matching WHERE grade IS NOT NULL) x),'[]'::json))`
   const explanation =
     input.mode === 'explain' && input.productId != null
@@ -124,11 +126,11 @@ export function catalogQuerySQL(options: CatalogQuery) {
     ), matching AS (
       SELECT p.* FROM enriched p LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN dimensions d ON d.id=p.dimension_id WHERE (${condition})${target}
     ), page AS (
-      SELECT p.id,p.catalog_price AS price,p.catalog_quantity AS quantity,p.catalog_status AS status, row_number() OVER(ORDER BY ${sort}) AS ordinal
+      SELECT p.id,p.catalog_price AS price,p.catalog_quantity AS quantity,p.catalog_status AS status,p.glaze::text AS glaze,p.thickness_mm AS thickness_mm, row_number() OVER(ORDER BY ${sort}) AS ordinal
       FROM matching p ORDER BY ${sort} LIMIT ${limit} OFFSET ${offset}
     ) SELECT json_build_object('total',(SELECT COUNT(*) FROM matching),'rows',
-      COALESCE((SELECT json_agg(json_build_object('id',id,'price',price,'quantity',quantity,'status',status) ORDER BY ordinal) FROM page),'[]'::json),
-      'facets', ${input.mode === 'facets' ? facetSQL : "json_build_object('categories','[]'::json,'brands','[]'::json,'dimensions','[]'::json,'tags','[]'::json,'colors','[]'::json,'grades','[]'::json)"},
+      COALESCE((SELECT json_agg(json_build_object('id',id,'price',price,'quantity',quantity,'status',status,'glaze',glaze,'thicknessMm',thickness_mm) ORDER BY ordinal) FROM page),'[]'::json),
+      'facets', ${input.mode === 'facets' ? facetSQL : "json_build_object('categories','[]'::json,'brands','[]'::json,'dimensions','[]'::json,'tags','[]'::json,'colors','[]'::json,'glazes','[]'::json,'grades','[]'::json)"},
       'explain',${explanation}) AS result`,
     params,
   }

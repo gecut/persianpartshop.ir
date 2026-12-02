@@ -10,37 +10,48 @@ import { getUserPermissions } from './router.helpers'
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex')
 const idOf = (value: number | { id: number }) => typeof value === 'number' ? value : value.id
-const map = (doc: SupplyDocument, thumbnails: ReadonlyMap<string, string>) => ({
-  id: doc.id,
-  requestNumber: String(doc.trackingNumber ?? doc.requestNumber),
-  status: doc.status,
-  productId: idOf(doc.product),
-  productName: doc.productName,
-  productSku: doc.productSku,
-  productImage: doc.productImage ?? null,
-  productImageThumbnail: doc.productImage ? thumbnails.get(doc.productImage) : undefined,
-  warehouseId: doc.warehouse ? idOf(doc.warehouse) : null,
-  warehouseName: doc.warehouseName ?? null,
-  warehouseCode: doc.warehouseCode ?? null,
-  productType: doc.productType as 'tile' | 'other',
-  unit: doc.unit,
-  requestedQuantity: doc.requestedQuantity,
-  packageCount: doc.packageCount,
-  roundedQuantity: doc.roundedQuantity,
-  salesFactor: doc.salesFactor,
-  cartonsPerPallet: doc.cartonsPerPallet ?? null,
-  estimatedUnitPrice: doc.estimatedUnitPrice,
-  estimatedTotal: doc.estimatedTotal,
-  notes: doc.notes ?? '',
-  createdAt: doc.createdAt,
-  updatedAt: doc.updatedAt,
-  responseDueAt: doc.responseDueAt,
-  reviewStartedAt: doc.reviewStartedAt ?? null,
-  resolvedAt: doc.resolvedAt ?? null,
-  cancelledAt: doc.cancelledAt ?? null,
-  canCancel: doc.status === 'new' && !doc.reviewStartedAt,
-  isOverdue: ['new', 'reviewing'].includes(doc.status) && Date.now() >= new Date(doc.responseDueAt).getTime(),
-})
+const map = (doc: SupplyDocument, thumbnails: ReadonlyMap<string, string>) => {
+  const warehouseObj = typeof doc.warehouse === 'object' && doc.warehouse !== null ? doc.warehouse : null
+  const productObj = typeof doc.product === 'object' && doc.product !== null ? doc.product : null
+  const warehouseName = (doc.warehouseName ?? '').trim() || warehouseObj?.name?.trim() || null
+  const warehouseCode = (doc.warehouseCode ?? '').trim() || warehouseObj?.code?.trim() || null
+  const productName =
+    (doc.productName ?? '').trim() ||
+    (productObj?.fullName ?? '').trim() ||
+    (productObj?.name ?? '').trim()
+
+  return {
+    id: doc.id,
+    requestNumber: String(doc.trackingNumber ?? doc.requestNumber),
+    status: doc.status,
+    productId: idOf(doc.product),
+    productName,
+    productSku: doc.productSku,
+    productImage: doc.productImage ?? null,
+    productImageThumbnail: doc.productImage ? thumbnails.get(doc.productImage) : undefined,
+    warehouseId: doc.warehouse ? idOf(doc.warehouse) : null,
+    warehouseName,
+    warehouseCode,
+    productType: doc.productType as 'tile' | 'other',
+    unit: doc.unit,
+    requestedQuantity: doc.requestedQuantity,
+    packageCount: doc.packageCount,
+    roundedQuantity: doc.roundedQuantity,
+    salesFactor: doc.salesFactor,
+    cartonsPerPallet: doc.cartonsPerPallet ?? null,
+    estimatedUnitPrice: doc.estimatedUnitPrice,
+    estimatedTotal: doc.estimatedTotal,
+    notes: doc.notes ?? '',
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+    responseDueAt: doc.responseDueAt,
+    reviewStartedAt: doc.reviewStartedAt ?? null,
+    resolvedAt: doc.resolvedAt ?? null,
+    cancelledAt: doc.cancelledAt ?? null,
+    canCancel: doc.status === 'new' && !doc.reviewStartedAt,
+    isOverdue: ['new', 'reviewing'].includes(doc.status) && Date.now() >= new Date(doc.responseDueAt).getTime(),
+  }
+}
 async function mapRequest(doc: SupplyDocument) {
   return map(doc, await historyThumbnails([doc.productImage]))
 }
@@ -76,10 +87,24 @@ const preview = customerOnly.supplyRequest.preview.handler(async ({ input, conte
         { 'warehouse.stockMode': { equals: 'inquiry' } },
       ],
     },
+    sort: 'id',
     pagination: false,
     depth: 1,
   })
-  const warehouses = sources.docs.flatMap(source => typeof source.warehouse === 'object' && source.warehouse ? [{ id: source.warehouse.id, name: source.warehouse.name, code: source.warehouse.code }] : [])
+  const warehouseById = new Map<number, { id: number; name: string; code: string }>()
+  for (const source of sources.docs) {
+    if (typeof source.warehouse === 'object' && source.warehouse !== null) {
+      const warehouseId = Number(source.warehouse.id)
+      if (Number.isSafeInteger(warehouseId) && warehouseId > 0 && !warehouseById.has(warehouseId)) {
+        warehouseById.set(warehouseId, {
+          id: warehouseId,
+          name: source.warehouse.name,
+          code: source.warehouse.code,
+        })
+      }
+    }
+  }
+  const warehouses = [...warehouseById.values()].sort((a, b) => a.id - b.id)
   const stock = await sdk.find({
     collection: 'warehouse-stock',
     where: {

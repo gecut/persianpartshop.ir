@@ -52,10 +52,19 @@ export function SupplyDetailModal({ isOpen, onClose, supplyDetail, isCancelling,
                   </span>
                 </div>
 
-                <div className="flex justify-between items-center">
-                  <span className="text-muted">نام محصول:</span>
-                  <span className="font-bold text-foreground">{supplyDetail.data.productName}</span>
+                <div className="flex justify-between items-center gap-2">
+                  <span className="text-muted shrink-0">نام محصول:</span>
+                  <span className="font-bold text-foreground text-end">{supplyDetail.data.productName}</span>
                 </div>
+
+                {supplyDetail.data.warehouseName?.trim() && (
+                  <div className="flex justify-between items-center gap-2">
+                    <span className="text-muted shrink-0">انبار استعلامی:</span>
+                    <span className="font-semibold text-foreground text-end">
+                      {supplyDetail.data.warehouseName.trim()}
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex justify-between items-center">
                   <span className="text-muted">وضعیت:</span>

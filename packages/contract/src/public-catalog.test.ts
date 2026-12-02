@@ -1,15 +1,38 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  CatalogCriteriaSchema,
   CatalogSettingsSchema,
   StoredCatalogSettingsSchema,
   PublicCatalogBrowseSchema,
+  PublicCatalogFacetsSchema,
   PublicCatalogFamilyOptionSchema,
+  PublicCatalogProductSchema,
   catalogOperations,
   defaultCatalogSettings,
   normalizeCatalogSearch,
 } from './public-catalog'
-import { QrTokenSchema } from './catalog'
+import {
+  CatalogBrowseInputSchema,
+  CatalogProductDetailSchema,
+  CatalogProductSchema,
+  CatalogRecordSchema,
+  CreateProductInputSchema,
+  PRODUCT_COLOR_OPTIONS,
+  PRODUCT_COLOR_VALUES,
+  PRODUCT_GLAZE_OPTIONS,
+  PRODUCT_GLAZE_VALUES,
+  ProductColorSchema,
+  ProductGlazeSchema,
+  ProductSchema,
+  ProductThicknessMmSchema,
+  QrTokenSchema,
+  UpdateProductInputSchema,
+  computeProductFullName,
+  glazeLabel,
+  normalizeProductColor,
+} from './catalog'
+import { SupplyWarehouseSchema } from './supply-request'
 
 test('normalization and complete stored defaults are restrictive and stable', () => {
   assert.equal(normalizeCatalogSearch('  كاشي‌۱۲٣ SKU-Ab  '), 'کاشی 123 sku-ab')
@@ -50,6 +73,69 @@ test('normalization and complete stored defaults are restrictive and stable', ()
   assert.equal(StoredCatalogSettingsSchema.safeParse({}).success, false)
   assert.equal(
     StoredCatalogSettingsSchema.safeParse({ ...settings, pricing: {} }).success,
+    false,
+  )
+  assert.equal(
+    StoredCatalogSettingsSchema.safeParse({ ...settings, criteria: {} }).success,
+    false,
+  )
+
+  // Baseline legacy catalog_settings.policy from 20261118_120000_public_catalog.ts (no criteria.glazes)
+  const legacyPolicy = {
+    paused: true,
+    pausedMessage: 'کاتالوگ در حال آماده‌سازی است.',
+    base: 'none',
+    additions: [],
+    exclusions: [],
+    criteria: {
+      productTypes: [],
+      categoryIds: [],
+      brandIds: [],
+      dimensionIds: [],
+      colors: [],
+      grades: [],
+      tagIds: [],
+      tagMatch: 'any',
+      stockStatuses: [],
+      minPrice: null,
+      maxPrice: null,
+      onlyWithImage: false,
+      onlyWithValidPrice: false,
+    },
+    pricing: {
+      showPrice: true,
+      percentage: 0,
+      roundingStep: 1,
+      note: 'قیمت‌های درج‌شده، قیمت عمومی کاتالوگ هستند.',
+    },
+    stock: { mode: 'status', displayCap: null },
+    presentation: {
+      title: 'کاتالوگ پرشین‌پارت',
+      introduction: '',
+      fallbackImage: null,
+      watermark: false,
+      view: 'grid',
+      sort: 'default',
+    },
+    sharing: {
+      title: 'کاتالوگ پرشین‌پارت',
+      description: 'معرفی محصولات پرشین‌پارت',
+      image: null,
+      allowIndexing: false,
+    },
+    contact: { channels: [], linkToStore: false },
+  }
+  const legacyParsed = StoredCatalogSettingsSchema.safeParse(legacyPolicy)
+  assert.equal(legacyParsed.success, true)
+  if (legacyParsed.success) {
+    assert.deepEqual(legacyParsed.data.criteria.glazes, [])
+  }
+  assert.equal(
+    StoredCatalogSettingsSchema.safeParse({ ...legacyPolicy, pricing: {} }).success,
+    false,
+  )
+  assert.equal(
+    StoredCatalogSettingsSchema.safeParse({ ...legacyPolicy, criteria: {} }).success,
     false,
   )
 })
@@ -163,4 +249,279 @@ test('QrTokenSchema trims, uppercases and rejects ambiguous symbols', () => {
   assert.equal(QrTokenSchema.safeParse('ABCD2340').success, false) // contains 0
   assert.equal(QrTokenSchema.safeParse('ABCDEFGHI').success, false) // 9 chars
   assert.equal(QrTokenSchema.safeParse('A'.repeat(65)).success, false) // > 64 chars
+})
+
+test('PRODUCT_GLAZE_OPTIONS and glazeLabel cover all 12 standard glazes', () => {
+  assert.equal(PRODUCT_GLAZE_OPTIONS.length, 12)
+  assert.equal(PRODUCT_GLAZE_VALUES.length, 12)
+  assert.deepEqual(
+    PRODUCT_GLAZE_OPTIONS.map((option) => option.value),
+    [...PRODUCT_GLAZE_VALUES],
+  )
+  for (const option of PRODUCT_GLAZE_OPTIONS) {
+    assert.equal(ProductGlazeSchema.safeParse(option.value).success, true)
+    assert.equal(glazeLabel(option.value), option.label)
+  }
+  assert.equal(glazeLabel('matte_punch_porcelain'), 'مات پانچ پرسلان')
+  assert.equal(glazeLabel(' matte '), 'مات')
+  assert.equal(glazeLabel('unknown'), '')
+  assert.equal(glazeLabel(null), '')
+  assert.equal(glazeLabel(undefined), '')
+  assert.equal(ProductGlazeSchema.safeParse('unknown').success, false)
+})
+
+test('PRODUCT_COLOR_OPTIONS has 41 colors and normalizeProductColor normalizes Arabic/ZWNJ variants', () => {
+  assert.equal(PRODUCT_COLOR_OPTIONS.length, 41)
+  assert.equal(PRODUCT_COLOR_VALUES.length, 41)
+  assert.equal(new Set(PRODUCT_COLOR_VALUES).size, 41)
+  for (const color of PRODUCT_COLOR_VALUES) {
+    assert.equal(ProductColorSchema.safeParse(color).success, true)
+  }
+  assert.equal(normalizeProductColor('قهوه‌ای تیره'), 'قهوه ای تیره')
+  assert.equal(ProductColorSchema.safeParse('قهوه ای تیره').success, true)
+  assert.equal(ProductColorSchema.safeParse('قهوه‌ای تیره').success, false)
+  assert.equal(normalizeProductColor('  كرم\u200cروشن  '), 'کرم روشن')
+  assert.equal(normalizeProductColor('   '), null)
+  assert.equal(normalizeProductColor(null), null)
+  assert.equal(normalizeProductColor(undefined), null)
+})
+
+test('computeProductFullName formats tile (full and partial) and other products deterministically', () => {
+  assert.equal(
+    computeProductFullName({
+      productType: 'tile',
+      name: 'کلکته',
+      color: 'سفید',
+      glaze: 'polish',
+      dimensionName: '60×120',
+    }),
+    'کلکته سفید پولیش 60×120',
+  )
+  assert.equal(
+    computeProductFullName({
+      name: '  آلاوس   کلاسیک  ',
+      color: 'قهوه‌ای تیره',
+      glaze: null,
+      dimensionName: '  80×80 ',
+    }),
+    'آلاوس کلاسیک قهوه ای تیره 80×80',
+  )
+  assert.equal(
+    computeProductFullName({
+      productType: 'tile',
+      name: 'ساده',
+      color: '',
+      glaze: 'matte_punch',
+      dimensionName: null,
+    }),
+    'ساده مات پانچ',
+  )
+  assert.equal(
+    computeProductFullName({
+      productType: 'other',
+      name: '  چسب پودری پرسلان  ',
+      color: 'سفید',
+      glaze: 'matte',
+      dimensionName: '60×120',
+    }),
+    'چسب پودری پرسلان',
+  )
+})
+
+test('thicknessMm validates >0 and <=200 across product and catalog schemas', () => {
+  for (const valid of [0.1, 8.5, 14, 200]) {
+    assert.equal(ProductThicknessMmSchema.safeParse(valid).success, true)
+  }
+  for (const invalid of [0, -1, 200.01, 250, NaN, Infinity]) {
+    assert.equal(ProductThicknessMmSchema.safeParse(invalid).success, false)
+  }
+
+  const baseCreate = {
+    sku: 'SKU-T1',
+    name: 'تست',
+    slug: 'test-tile',
+  }
+  assert.equal(
+    CreateProductInputSchema.safeParse({
+      ...baseCreate,
+      baseName: 'تست',
+      fullName: 'تست سفید مات 60×120',
+      glaze: 'matte',
+      thicknessMm: 10,
+    }).success,
+    true,
+  )
+  assert.equal(
+    CreateProductInputSchema.safeParse({
+      ...baseCreate,
+      productType: 'other',
+      glaze: null,
+      thicknessMm: null,
+    }).success,
+    true,
+  )
+  assert.equal(
+    CreateProductInputSchema.safeParse({ ...baseCreate, thicknessMm: 0 }).success,
+    false,
+  )
+  assert.equal(
+    CreateProductInputSchema.safeParse({ ...baseCreate, thicknessMm: 201 }).success,
+    false,
+  )
+  assert.equal(
+    UpdateProductInputSchema.safeParse({ id: '1', glaze: 'invalid_glaze' }).success,
+    false,
+  )
+  assert.equal(
+    UpdateProductInputSchema.safeParse({ id: '1', thicknessMm: 12.5, glaze: 'silky' }).success,
+    true,
+  )
+  assert.equal(
+    ProductSchema.safeParse({
+      id: '1',
+      sku: 'SKU-1',
+      name: 'تست',
+      slug: 'test',
+      thicknessMm: 201,
+      createdAt: '2026-01-01',
+      updatedAt: '2026-01-01',
+    }).success,
+    false,
+  )
+  assert.equal(
+    CatalogProductSchema.safeParse({
+      id: '1',
+      sku: 'SKU-1',
+      name: 'تست',
+      slug: 'test',
+      tags: [],
+      gallery: [],
+      finalCustomerPricePerSqm: 1000,
+      availability: 'available',
+      thicknessMm: -2,
+    }).success,
+    false,
+  )
+  assert.equal(
+    PublicCatalogProductSchema.safeParse({
+      id: '1',
+      name: 'محصول',
+      sku: 'SKU-1',
+      productType: 'tile',
+      category: null,
+      brand: null,
+      dimension: null,
+      color: null,
+      glaze: 'matte',
+      grade: null,
+      tags: [],
+      width: 60,
+      height: 120,
+      thicknessMm: 205,
+      unit: 'm2',
+      sqmPerCarton: 1.44,
+      piecesPerCarton: 2,
+      weight: null,
+      secondaryUnit: null,
+      itemsPerPack: null,
+      approxCoverage: null,
+      description: '',
+      photos: [],
+      price: { mode: 'unpriced' },
+      stock: { mode: 'hidden' },
+      updatedAt: '2026-01-01',
+    }).success,
+    false,
+  )
+})
+
+test('supplyWarehouses and backward-compatible CatalogRecordSchema validate cleanly', () => {
+  assert.equal(
+    SupplyWarehouseSchema.safeParse({ id: 3, code: 'FACTORY', name: 'انبار کارخانه' }).success,
+    true,
+  )
+  assert.equal(
+    SupplyWarehouseSchema.safeParse({ id: 0, code: 'FACTORY', name: 'انبار کارخانه' }).success,
+    false,
+  )
+  assert.equal(
+    SupplyWarehouseSchema.safeParse({ id: 1.5, code: 'FACTORY', name: 'انبار کارخانه' }).success,
+    false,
+  )
+
+  const legacyDetail = {
+    id: 1,
+    sku: 'SKU-1',
+    name: 'کالا',
+    slug: 'kala',
+    inventorySqm: 10,
+    stockCartons: 5,
+    availability: 'available' as const,
+    finalCustomerPricePerSqm: 100000,
+  }
+  assert.equal(CatalogProductDetailSchema.safeParse(legacyDetail).success, true)
+
+  const enrichedRecord = {
+    ...legacyDetail,
+    createdAt: '2026-01-01T00:00:00Z',
+    baseName: 'کالا',
+    fullName: 'کالا سفید مات 60×120',
+    glaze: 'matte',
+    thicknessMm: 10,
+    hasSupplySource: true,
+    supplyWarehouses: [{ id: 2, code: 'WH-2', name: 'انبار تهران' }],
+  }
+  const parsed = CatalogRecordSchema.parse(enrichedRecord)
+  assert.equal(parsed.glaze, 'matte')
+  assert.equal(parsed.thicknessMm, 10)
+  assert.deepEqual(parsed.supplyWarehouses, [{ id: 2, code: 'WH-2', name: 'انبار تهران' }])
+
+  assert.equal(
+    CatalogProductDetailSchema.safeParse({
+      ...legacyDetail,
+      supplyWarehouses: [{ id: -1, code: 'BAD', name: 'نامعتبر' }],
+    }).success,
+    false,
+  )
+})
+
+test('glazes filter and facet schemas parse defaults and reject invalid values', () => {
+  const defaultBrowse = CatalogBrowseInputSchema.parse({})
+  assert.deepEqual(defaultBrowse.glazes, [])
+  assert.deepEqual(
+    CatalogBrowseInputSchema.parse({ glazes: ['matte', 'polish'] }).glazes,
+    ['matte', 'polish'],
+  )
+
+  const defaultPublicBrowse = PublicCatalogBrowseSchema.parse({})
+  assert.deepEqual(defaultPublicBrowse.glazes, [])
+  assert.deepEqual(
+    PublicCatalogBrowseSchema.parse({ glazes: ['matte', '  polish  '] }).glazes,
+    ['matte', 'polish'],
+  )
+  assert.equal(PublicCatalogBrowseSchema.safeParse({ glazes: [''] }).success, false)
+
+  const criteria = CatalogCriteriaSchema.parse({})
+  assert.deepEqual(criteria.glazes, [])
+  assert.deepEqual(
+    CatalogCriteriaSchema.parse({ glazes: ['glossy'] }).glazes,
+    ['glossy'],
+  )
+
+  const defaultFacets = PublicCatalogFacetsSchema.parse({
+    categories: [],
+    brands: [],
+    dimensions: [],
+    tags: [],
+    colors: [],
+    grades: [],
+  })
+  assert.deepEqual(defaultFacets.glazes, [])
+  assert.deepEqual(
+    PublicCatalogFacetsSchema.parse({
+      ...defaultFacets,
+      glazes: ['matte', 'polish'],
+    }).glazes,
+    ['matte', 'polish'],
+  )
 })

@@ -54,10 +54,13 @@ export function useSupplySubmission(onSuccess: (id: number) => void, onRejected?
   const submit = async () => {
     const { owner, draft, persisted } = supplyDraftStore.getSnapshot()
     if (!owner || !draft || !persisted || mutation.isPending) throw new Error('درخواست آمادهٔ ثبت نیست.')
+    const warehouseId =
+      draft.warehouseId ??
+      (draft.availableWarehouses?.length === 1 ? draft.availableWarehouses[0]!.id : undefined)
     const submitted: Submission = {
       owner,
       productId: draft.productId,
-      warehouseId: draft.warehouseId ?? undefined,
+      warehouseId,
       requestedQuantity: draft.requestedQuantity,
       notes: draft.notes,
       idempotencyKey: draft.submissionKey,

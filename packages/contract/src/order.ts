@@ -163,7 +163,7 @@ export const CustomerOrderDocumentSchema = z.object({
   id: PayloadEntityIdSchema, orderNumber: z.string(), status: OrderStatusSchema,
   warehouse: z.union([PayloadEntityIdSchema, z.object({ id: PayloadEntityIdSchema, code: z.string(), name: z.string() })]),
   warehouseName: z.string().nullable().optional(), warehouseCode: z.string().nullable().optional(),
-  user: z.union([PayloadEntityIdSchema, z.object({ id: PayloadEntityIdSchema, fullName: z.string(), companyName: z.string().nullable().optional(), phone: z.string(), address: z.string().nullable().optional() })]),
+  user: z.union([PayloadEntityIdSchema, z.object({ id: PayloadEntityIdSchema, fullName: z.string(), companyName: z.string().nullable().optional(), phone: z.string(), address: z.string().nullable().optional(), nationalCode: z.string().nullable().optional(), economicCode: z.string().nullable().optional() })]),
   items: z.array(z.object({ product: z.union([PayloadEntityIdSchema, CustomerProductSnapshotSchema]), productName: z.string().nullable().optional(), productSku: z.string().nullable().optional(), productType: z.string().nullable().optional(), unit: z.string().nullable().optional(), salesFactor: z.number().positive().nullable().optional(), cartonsPerPallet: z.number().int().positive().nullable().optional(), requestedArea: z.number().positive(), cartonCount: z.number().int().positive(), deliverableArea: z.number().positive(), unitPrice: z.number().nonnegative(), totalPrice: z.number().nonnegative() })),
   subtotal: z.number().nonnegative(), finalTotal: z.number().nonnegative(),
   discountAmount: z.number().nonnegative().nullable().optional(), taxAmount: z.number().nonnegative().nullable().optional(),

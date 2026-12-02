@@ -38,6 +38,7 @@ export const CatalogCriteriaSchema = z
     brandIds: ids,
     dimensionIds: ids,
     colors: strings,
+    glazes: strings,
     grades: strings,
     tagIds: ids,
     tagMatch: z.enum(['any', 'all']).default('any'),
@@ -136,21 +137,27 @@ export const defaultCatalogSettings = (): CatalogSettings =>
 
 // Defaults belong to new/editable settings. A persisted document must contain
 // every saved field: corrupted or partial storage must not become a valid policy.
-function hasSavedFields(value: unknown, parsed: unknown): boolean {
+// Additive keys introduced after initial migration are listed explicitly so
+// pre-existing stored rows remain readable without weakening corruption checks.
+const ADDITIVE_SETTINGS_KEYS: ReadonlySet<string> = new Set(['criteria.glazes'])
+
+function hasSavedFields(value: unknown, parsed: unknown, path = ''): boolean {
   if (Array.isArray(parsed))
     return (
       Array.isArray(value) &&
-      parsed.every((item, index) => hasSavedFields(value[index], item))
+      parsed.every((item, index) => hasSavedFields(value[index], item, path))
     )
   if (parsed && typeof parsed === 'object') {
     return (
       !!value &&
       typeof value === 'object' &&
-      Object.entries(parsed).every(
-        ([key, item]) =>
-          Object.hasOwn(value, key) &&
-          hasSavedFields(Reflect.get(value, key), item),
-      )
+      Object.entries(parsed).every(([key, item]) => {
+        const keyPath = path ? `${path}.${key}` : key
+        if (!Object.hasOwn(value, key)) {
+          return ADDITIVE_SETTINGS_KEYS.has(keyPath)
+        }
+        return hasSavedFields(Reflect.get(value, key), item, keyPath)
+      })
     )
   }
   return true
@@ -182,6 +189,7 @@ export const PublicCatalogBrowseSchema = z
     brandIds: visitorIds,
     dimensionIds: visitorIds,
     colors: strings,
+    glazes: strings,
     grades: strings,
     tagIds: visitorIds,
     inStock: z.boolean().default(false),
@@ -235,6 +243,7 @@ export const PublicCatalogFacetsSchema = z
     dimensions: z.array(facet),
     tags: z.array(facet),
     colors: z.array(z.string()),
+    glazes: z.array(z.string()).default([]),
     grades: z.array(z.string()),
   })
   .strict()
@@ -266,10 +275,12 @@ export const PublicCatalogProductSchema = z
     brand: facet.nullable(),
     dimension: facet.nullable(),
     color: z.string().nullable(),
+    glaze: z.string().nullable().optional(),
     grade: z.string().nullable(),
     tags: z.array(facet),
     width: z.number().positive().nullable(),
     height: z.number().positive().nullable(),
+    thicknessMm: z.number().positive().max(200).nullable().optional(),
     unit: z.string().nullable(),
     sqmPerCarton: z.number().positive().nullable(),
     piecesPerCarton: z.number().positive().nullable(),
@@ -294,10 +305,12 @@ export const PublicCatalogFamilyOptionSchema = PublicCatalogProductSchema.pick({
   brand: true,
   dimension: true,
   color: true,
+  glaze: true,
   grade: true,
   tags: true,
   width: true,
   height: true,
+  thicknessMm: true,
   unit: true,
   weight: true,
   itemsPerPack: true,

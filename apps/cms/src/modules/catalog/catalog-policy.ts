@@ -22,6 +22,7 @@ export function compilePolicy(
     ['brandIds', 'brand'],
     ['dimensionIds', 'dimension'],
     ['colors', 'color'],
+    ['glazes', 'glaze'],
     ['grades', 'grade'],
     ['stockStatuses', 'status'],
   ] as const) {
@@ -96,6 +97,7 @@ export function applyVisitorFilters(
     ['brandIds', 'brand'],
     ['dimensionIds', 'dimension'],
     ['colors', 'color'],
+    ['glazes', 'glaze'],
     ['grades', 'grade'],
   ] as const) {
     if (input[key].length)

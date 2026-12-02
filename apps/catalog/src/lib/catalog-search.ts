@@ -9,6 +9,7 @@ export const catalogSearchKeys = [
   'brands',
   'dimensions',
   'colors',
+  'glazes',
   'grades',
   'tags',
   'inStock',
@@ -28,6 +29,7 @@ export function parseCatalogSearch(search: string): PublicCatalogBrowseInput {
     brandIds: ids('brands'),
     dimensionIds: ids('dimensions'),
     colors: values('colors'),
+    glazes: values('glazes'),
     grades: values('grades'),
     tagIds: ids('tags'),
     inStock: params.get('inStock') === '1',
@@ -45,6 +47,7 @@ export function isDefaultCatalogSearch(
     !input.brandIds.length &&
     !input.dimensionIds.length &&
     !input.colors.length &&
+    !input.glazes.length &&
     !input.grades.length &&
     !input.tagIds.length &&
     !input.inStock &&

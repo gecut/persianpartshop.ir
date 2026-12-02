@@ -8,7 +8,12 @@ import type {
   PublicCatalogPage,
 } from '@persianpart/contract/public-catalog'
 import { setCatalogSearch } from '@/lib/catalog-search'
-import { toPersianDigits } from '@/lib/format'
+import {
+  formatColor,
+  formatGlaze,
+  sortGlazeValues,
+  toPersianDigits,
+} from '@/lib/format'
 import { FilterSelect } from './_filter-select'
 
 type CatalogFilterDrawerProps = {
@@ -212,11 +217,25 @@ export function CatalogFilterDrawer({
                     selected={input.colors}
                     options={facets.colors.map((value) => ({
                       id: value,
-                      label: value,
+                      label: formatColor(value),
                     }))}
                     multiple
                     onChange={(values) =>
                       setCatalogSearch('colors', values.join(','))
+                    }
+                  />
+                )}
+                {!!facets.glazes.length && (
+                  <FilterSelect
+                    label="نوع لعاب"
+                    selected={input.glazes}
+                    options={sortGlazeValues(facets.glazes).map((value) => ({
+                      id: value,
+                      label: formatGlaze(value),
+                    }))}
+                    multiple
+                    onChange={(values) =>
+                      setCatalogSearch('glazes', values.join(','))
                     }
                   />
                 )}

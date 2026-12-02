@@ -1,5 +1,5 @@
 import type { CatalogOutput } from '@persianpart/contract/public-catalog'
-import { formatGrade, formatToman } from '@/lib/format'
+import { formatGrade, formatProductName, formatToman } from '@/lib/format'
 import { TomanIcon } from '@/components/toman-icon'
 import { CatalogContact } from '@/components/catalog-contact'
 import { ProductGallery } from './_product-gallery'
@@ -15,13 +15,14 @@ export function ProductView({
   config,
   familyOptions = [],
 }: ProductViewProps) {
+  const displayName = formatProductName(product)
   return (
     <article className="product-detail py-2 text-start overflow-x-clip">
       <header className="w-full flex items-center justify-between px-5 pt-1 pb-1 gap-2">
         <h1 className="min-w-0 flex-1 text-sm font-extrabold text-foreground mt-0.5 text-start leading-snug">
-          {product.name}
+          {displayName}
         </h1>
-        <ProductShareButton name={product.name} />
+        <ProductShareButton name={displayName} />
         <CatalogBackLink />
       </header>
       <div className="[--product-details-inset:--spacing(5)] [--product-details-body-bleed:3px] -mx-(--product-details-body-bleed) px-(--product-details-inset) py-2 space-y-2.5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">

@@ -4,6 +4,7 @@ import { catalogSync, catalogScope, catalogRecord } from './catalog-sync'
 import { sdk } from '../lib/payload'
 import { base, customerOnly, adminOnly, authed } from '../rpc/base'
 import { ORPCError } from '@orpc/server'
+import { PRODUCT_GLAZE_OPTIONS, PRODUCT_GRADE_OPTIONS, ProductColorSchema, normalizeProductColor } from '@persianpart/contract'
 import type { Product, Category, Brand, Tag, Dimension } from '@persianpart/cms/types'
 import { calculateCartonMetrics } from './catalog.helpers'
 import { buildQrTokenMap, qrProductId } from './qr-token.helpers'
@@ -27,7 +28,10 @@ const list = authed.catalog.list.handler(async ({ input, context }) => {
 
   const search = input?.search?.trim()
   if (search) {
-    where.name = { contains: search }
+    where.or = [
+      { fullName: { contains: search } },
+      { name: { contains: search } },
+    ]
   }
 
   // Filter by allowed categories for this customer (if configured by admin)
@@ -56,17 +60,25 @@ const list = authed.catalog.list.handler(async ({ input, context }) => {
     }
   }
 
-  if (input?.color) {
-    where.color = { equals: input.color.trim() }
-  }
-
-  if (input?.grade) {
-    where.grade = { equals: input.grade.trim() }
-  }
-
-  // Capped and validated pagination limits
   const limit = Math.min(Math.max(1, Number(input?.limit) || 50), 500)
   const page = Math.max(1, Number(input?.page) || 1)
+  const color = normalizeProductColor(input?.color)
+  const glaze = input?.glaze?.trim()
+  const grade = input?.grade?.trim()
+  const matchedGlaze = PRODUCT_GLAZE_OPTIONS.find((option) => option.value === glaze || option.label === glaze)
+
+  // An unknown enum value cannot match a product. Keep the paginated response
+  // and avoid sending a value PostgreSQL cannot cast to the column type.
+  if (
+    (color && !ProductColorSchema.safeParse(color).success) ||
+    (glaze && !matchedGlaze) ||
+    (grade && !PRODUCT_GRADE_OPTIONS.some((option) => option.value === grade))
+  ) {
+    return { items: [], total: 0, page, limit, totalPages: 1 }
+  }
+  if (color) where.color = { equals: color }
+  if (matchedGlaze) where.glaze = { equals: matchedGlaze.value }
+  if (grade) where.grade = { equals: grade }
 
   const res = await sdk.find({
     collection: 'products',
@@ -74,7 +86,7 @@ const list = authed.catalog.list.handler(async ({ input, context }) => {
     limit,
     page,
     depth: 2,
-    sort: ['name', 'id'],
+    sort: ['fullName', 'id'],
   })
 
   const products = await attachWarehouseStock(res.docs as Product[])

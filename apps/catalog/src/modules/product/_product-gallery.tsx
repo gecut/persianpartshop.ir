@@ -5,7 +5,7 @@ import type {
   PublicCatalogPage,
   PublicCatalogProduct,
 } from '@persianpart/contract/public-catalog'
-import { toPersianDigits } from '@/lib/format'
+import { formatProductName, toPersianDigits } from '@/lib/format'
 import {
   ProductGalleryCarousel,
   type GalleryMediaItem,
@@ -23,6 +23,7 @@ type ProductGalleryProps = {
 }
 
 export function ProductGallery({ product, config }: ProductGalleryProps) {
+  const displayName = formatProductName(product)
   const items = useMemo(
     () =>
       product.photos.map((photo, index) => ({
@@ -39,7 +40,7 @@ export function ProductGallery({ product, config }: ProductGalleryProps) {
   return (
     <>
       <ProductGalleryCarousel
-        productName={product.name}
+        productName={displayName}
         items={items}
         isOpen
         isZoomOpen={zoom !== null}
@@ -65,7 +66,7 @@ export function ProductGallery({ product, config }: ProductGalleryProps) {
           <ProductImageViewer
             items={items}
             initialIndex={zoom.index}
-            productName={product.name}
+            productName={displayName}
             showWatermark={config.watermark}
             onClose={(item) => {
               setSelection(item)

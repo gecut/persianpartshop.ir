@@ -1,4 +1,9 @@
 import { ORPCError } from '@orpc/server'
+import {
+  ProductGlazeSchema,
+  ProductThicknessMmSchema,
+  normalizeProductColor,
+} from '@persianpart/contract'
 import { sdk } from '../lib/payload'
 import { normalizeDigits } from '../lib/otp'
 import { extractBearerToken, revokeToken } from '../lib/jwt'
@@ -229,8 +234,37 @@ export function applyProductPricing(product: any, markupPercent: number, hideExa
     safeProduct.hideExactStock = true
   }
 
+  const rawName = typeof safeProduct.name === 'string' ? safeProduct.name.trim() : ''
+  const rawFullName = typeof safeProduct.fullName === 'string' ? safeProduct.fullName.trim() : ''
+  const rawBaseName = typeof safeProduct.baseName === 'string' ? safeProduct.baseName.trim() : ''
+  const baseName = rawBaseName || rawName || null
+  const fullName = rawFullName || null
+  const displayName = fullName || rawName || safeProduct.name
+
+  const color =
+    typeof safeProduct.color === 'string'
+      ? normalizeProductColor(safeProduct.color)
+      : (safeProduct.color ?? null)
+
+  const rawGlaze = typeof safeProduct.glaze === 'string' ? safeProduct.glaze.trim() : ''
+  const parsedGlaze = rawGlaze ? ProductGlazeSchema.safeParse(rawGlaze) : null
+  const glaze = parsedGlaze?.success ? parsedGlaze.data : null
+
+  const rawThickness = safeProduct.thicknessMm
+  const parsedThickness =
+    typeof rawThickness === 'number'
+      ? ProductThicknessMmSchema.safeParse(rawThickness)
+      : null
+  const thicknessMm = parsedThickness?.success ? parsedThickness.data : null
+
   return {
     ...safeProduct,
+    name: displayName,
+    baseName,
+    fullName,
+    color,
+    glaze,
+    thicknessMm,
     finalCustomerPricePerSqm: finalPrice,
   }
 }
@@ -248,7 +282,16 @@ export function sanitizeOrderForCustomer(order: any) {
       const safeItem = { ...item }
       if (safeItem.product && typeof safeItem.product === 'object') {
         const { basePricePerSqm, ...safeProduct } = safeItem.product
+        const fullName = typeof safeProduct.fullName === 'string' ? safeProduct.fullName.trim() : ''
+        const baseName = typeof safeProduct.name === 'string' ? safeProduct.name.trim() : ''
+        if (fullName) {
+          safeProduct.baseName = safeProduct.baseName ?? (baseName || null)
+          safeProduct.name = fullName
+        }
         safeItem.product = safeProduct
+        if (!(typeof safeItem.productName === 'string' && safeItem.productName.trim().length > 0)) {
+          safeItem.productName = fullName || baseName || safeItem.productName || null
+        }
       }
       return safeItem
     })
@@ -259,7 +302,17 @@ export function sanitizeOrderForCustomer(order: any) {
       const { markupPercent, ...safeCt } = safeUser.customerType
       safeUser.customerType = safeCt
     }
-    sanitized.user = safeUser
+    sanitized.user = {
+      ...safeUser,
+      nationalCode:
+        typeof safeUser.nationalCode === 'string'
+          ? safeUser.nationalCode
+          : (safeUser.nationalCode ?? null),
+      economicCode:
+        typeof safeUser.economicCode === 'string'
+          ? safeUser.economicCode
+          : (safeUser.economicCode ?? null),
+    }
   }
   return sanitized
 }

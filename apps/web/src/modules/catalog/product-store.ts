@@ -5,7 +5,12 @@ import { match } from "ts-pattern";
 import { api } from "@/lib/api-client";
 
 import { useQueryStates } from "nuqs";
-import { productFilterParsers, type SortOption } from "./product-filters";
+import {
+  countActiveProductFilters,
+  productFilterParsers,
+  type ActiveProductFiltersInput,
+  type SortOption,
+} from "./product-filters";
 import { queryKeys } from "@/lib/query-keys";
 
 export type { SortOption };
@@ -19,17 +24,8 @@ import { offlineRecoveryEnabled } from '@/modules/pwa/read-source';
 import { browseOffline } from "./_browse-offline";
 export type ViewMode = "list" | "grid-2" | "grid-3" | "compact";
 
-export interface FilterState {
-  searchQuery: string;
-  selectedDimension: string | null;
-  selectedBrands: string[];
-  selectedColors: string[];
-  selectedGrades: string[];
-  selectedTags: string[];
-  selectedCategory: string | null;
-  onlyInStock: boolean;
+export interface FilterState extends ActiveProductFiltersInput {
   viewMode: ViewMode;
-  sortBy: SortOption;
 }
 
 export type ProductFilterAction =
@@ -37,6 +33,7 @@ export type ProductFilterAction =
   | { type: "selectedDimension"; dimension: string | null }
   | { type: "selectedBrands"; brands: string[] }
   | { type: "selectedColors"; colors: string[] }
+  | { type: "selectedGlazes"; glazes: string[] }
   | { type: "selectedGrades"; grades: string[] }
   | { type: "selectedTags"; tags: string[] }
   | { type: "selectedCategory"; category: string | null }
@@ -71,6 +68,7 @@ export function useProducts(supplyMode = false) {
     dimension: queryFilters.dimension,
     brands: queryFilters.brands,
     colors: queryFilters.colors,
+    glazes: queryFilters.glazes,
     grades: queryFilters.grades,
     tags: queryFilters.tags,
     category: queryFilters.category,
@@ -125,6 +123,7 @@ export function useProducts(supplyMode = false) {
       selectedDimension: queryFilters.dimension,
       selectedBrands: queryFilters.brands,
       selectedColors: queryFilters.colors,
+      selectedGlazes: queryFilters.glazes,
       selectedGrades: queryFilters.grades,
       selectedTags: queryFilters.tags,
       selectedCategory: queryFilters.category,
@@ -135,19 +134,10 @@ export function useProducts(supplyMode = false) {
     [queryFilters, viewMode]
   );
 
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (filters.searchQuery) count++;
-    if (filters.selectedDimension) count++;
-    count += filters.selectedBrands.length;
-    count += filters.selectedColors.length;
-    count += filters.selectedGrades.length;
-    count += filters.selectedTags.length;
-    if (filters.selectedCategory) count++;
-    if (!supplyMode && filters.onlyInStock) count++;
-    if (filters.sortBy !== "default") count++;
-    return count;
-  }, [filters, supplyMode]);
+  const activeFilterCount = useMemo(
+    () => countActiveProductFilters(filters, supplyMode),
+    [filters, supplyMode]
+  );
 
   const resetFilters = () => {
     if (supplyMode)
@@ -156,6 +146,7 @@ export function useProducts(supplyMode = false) {
         dimension: null,
         brands: null,
         colors: null,
+        glazes: null,
         grades: null,
         tags: null,
         category: null,
@@ -170,6 +161,7 @@ export function useProducts(supplyMode = false) {
       .with({ type: "selectedDimension" }, ({ dimension }) => setQueryFilters({ dimension }))
       .with({ type: "selectedBrands" }, ({ brands }) => setQueryFilters({ brands: brands.length ? brands : null }))
       .with({ type: "selectedColors" }, ({ colors }) => setQueryFilters({ colors: colors.length ? colors : null }))
+      .with({ type: "selectedGlazes" }, ({ glazes }) => setQueryFilters({ glazes: glazes.length ? glazes : null }))
       .with({ type: "selectedGrades" }, ({ grades }) => setQueryFilters({ grades: grades.length ? grades : null }))
       .with({ type: "selectedTags" }, ({ tags }) => setQueryFilters({ tags: tags.length ? tags : null }))
       .with({ type: "selectedCategory" }, ({ category }) => setQueryFilters({ category }))
@@ -183,13 +175,15 @@ export function useProducts(supplyMode = false) {
     key:
       | "selectedBrands"
       | "selectedColors"
+      | "selectedGlazes"
       | "selectedGrades"
       | "selectedTags",
     value: string
   ) => {
-    const map: Record<typeof key, "brands" | "colors" | "grades" | "tags"> = {
+    const map: Record<typeof key, "brands" | "colors" | "glazes" | "grades" | "tags"> = {
       selectedBrands: "brands",
       selectedColors: "colors",
+      selectedGlazes: "glazes",
       selectedGrades: "grades",
       selectedTags: "tags",
     };

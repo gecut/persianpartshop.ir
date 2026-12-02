@@ -9,18 +9,32 @@ import type {
 import { APIError, commitTransaction, initTransaction, killTransaction, type Endpoint, type PayloadRequest } from 'payload'
 import { getReadDb, getTransactionDb } from '../../lib/transaction'
 import { businessError } from '../../lib/validation'
-import type { Product, WarehouseStock } from '../../payload-types'
+import type { Product, ProductsSelect, WarehouseStock } from '../../payload-types'
 import { getSalesFactor } from '../products/_inventory-math'
 import { manageWarehouses } from '../warehouses/warehouses.collection'
 import { escapeLike, parseBoardQuery, parseInquiryBody, type BoardQuery } from './_board-query'
 
 const exactStock = sql`EXISTS (SELECT 1 FROM warehouse_stock s JOIN warehouses w ON w.id = s.warehouse_id WHERE s.product_id = p.id AND w.is_active AND w.stock_mode = 'exact' AND s.is_active AND s.inventory_sqm > 0)`
 const inquirable = sql`EXISTS (SELECT 1 FROM warehouse_stock s JOIN warehouses w ON w.id = s.warehouse_id WHERE s.product_id = p.id AND w.is_active AND w.stock_mode = 'inquiry' AND s.is_active)`
+const boardProductSelect = {
+  sku: true,
+  name: true,
+  fullName: true,
+  productType: true,
+  unit: true,
+  sqmPerCarton: true,
+  basePricePerSqm: true,
+  isActive: true,
+} as ProductsSelect
+
+function productDisplayName(product: { name: string; fullName?: string | null }): string {
+  return product.fullName || product.name
+}
 
 function buildBoardWhere(query: BoardQuery) {
   const pattern = `%${escapeLike(query.q)}%`
   const searchSql = query.q
-    ? sql`(p.name ILIKE ${pattern} ESCAPE '\\' OR p.sku ILIKE ${pattern} ESCAPE '\\')`
+    ? sql`(COALESCE(NULLIF(p.full_name, ''), p.name) ILIKE ${pattern} ESCAPE '\\' OR p.sku ILIKE ${pattern} ESCAPE '\\')`
     : sql`TRUE`
   const categorySql = query.category !== null ? sql`p.category_id = ${query.category}` : sql`TRUE`
   const brandSql = query.brand !== null ? sql`p.brand_id = ${query.brand}` : sql`TRUE`
@@ -42,7 +56,7 @@ export async function readStockBoard(req: PayloadRequest, query: BoardQuery): Pr
   const { rows: pageRows } = await db.execute(sql`
     SELECT p.id, COUNT(*) OVER() AS total FROM products p
     WHERE ${where}
-    ORDER BY p.name, p.id LIMIT ${query.limit} OFFSET ${offset}
+    ORDER BY COALESCE(NULLIF(p.full_name, ''), p.name), p.id LIMIT ${query.limit} OFFSET ${offset}
   `)
   const ids = pageRows.map(row => Number(row.id))
   let totalDocs = Number(pageRows[0]?.total ?? 0)
@@ -67,7 +81,7 @@ export async function readStockBoard(req: PayloadRequest, query: BoardQuery): Pr
         where: { id: { in: ids } },
         pagination: false,
         depth: 0,
-        select: { sku: true, name: true, productType: true, unit: true, sqmPerCarton: true, basePricePerSqm: true, isActive: true },
+        select: boardProductSelect,
         req,
         overrideAccess: false,
       })
@@ -131,7 +145,7 @@ export async function readStockBoard(req: PayloadRequest, query: BoardQuery): Pr
     rows.push({
       productId: product.id,
       sku: product.sku,
-      name: product.name,
+      name: productDisplayName(product),
       productType: product.productType === 'other' ? 'other' : 'tile',
       unit: product.unit ?? null,
       salesFactor,

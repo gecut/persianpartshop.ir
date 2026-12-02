@@ -47,7 +47,7 @@ export const ProductFamilies: CollectionConfig = {
       on: 'family',
       label: 'کالاهای این طرح',
       admin: {
-        defaultColumns: ['name', 'sku', 'grade', 'dimension', 'color', 'isActive'],
+        defaultColumns: ['fullName', 'sku', 'grade', 'dimension', 'color', 'isActive'],
       },
     },
   ],

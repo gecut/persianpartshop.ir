@@ -109,6 +109,66 @@ test('preserves gallery variants through the catalog contract without replacing 
   })
 })
 
+test('maps fullName, baseName, glaze, thicknessMm, and deduplicates supplyWarehouses in order', () => {
+  const mapped = mapCatalogProduct({
+    id: 42,
+    name: 'کاشی کلکته',
+    baseName: 'کاشی کلکته',
+    fullName: '  کاشی کلکته سفید پولیش ۶۰×۱۲۰  ',
+    slug: 'calacatta-white',
+    sku: 'PP-42',
+    glaze: 'polish',
+    thicknessMm: 10.5,
+    availability: 'out_of_stock',
+    finalCustomerPricePerSqm: 250000,
+    inventorySqm: 0,
+    stockCartons: 0,
+    hasSupplySource: false,
+    supplyWarehouses: [
+      { id: 3, code: 'WH-3', name: 'انبار کارخانه' },
+      { id: 3, code: 'WH-3', name: 'انبار کارخانه' },
+      { id: 1, code: 'WH-1', name: 'انبار مرکزی' },
+      { id: 0, code: 'BAD', name: 'نامعتبر' },
+      { id: 5, code: 'EMPTY', name: '   ' },
+    ],
+  })
+
+  expect(mapped.name).toBe('کاشی کلکته سفید پولیش ۶۰×۱۲۰')
+  expect(mapped.baseName).toBe('کاشی کلکته')
+  expect(mapped.fullName).toBe('کاشی کلکته سفید پولیش ۶۰×۱۲۰')
+  expect(mapped.glaze).toBe('polish')
+  expect(mapped.thicknessMm).toBe(10.5)
+  expect(mapped.hasSupplySource).toBe(true)
+  expect(mapped.supplyWarehouses).toEqual([
+    { id: 3, code: 'WH-3', name: 'انبار کارخانه' },
+    { id: 1, code: 'WH-1', name: 'انبار مرکزی' },
+  ])
+})
+
+test('falls back safely when fullName, glaze, thicknessMm, or supplyWarehouses are absent or invalid', () => {
+  const mapped = mapCatalogProduct({
+    id: 43,
+    name: 'چسب پودری',
+    slug: 'adhesive',
+    sku: 'PP-43',
+    productType: 'other',
+    glaze: 'invalid_glaze' as never,
+    thicknessMm: 0,
+    availability: 'available',
+    finalCustomerPricePerSqm: 120000,
+    inventorySqm: 10,
+    stockCartons: 10,
+  })
+
+  expect(mapped.name).toBe('چسب پودری')
+  expect(mapped.baseName).toBe('چسب پودری')
+  expect(mapped.fullName).toBeNull()
+  expect(mapped.glaze).toBeNull()
+  expect(mapped.thicknessMm).toBeNull()
+  expect(mapped.supplyWarehouses).toEqual([])
+  expect(mapped.hasSupplySource).toBe(false)
+})
+
 describe('resolveMediaUrl', () => {
   test('resolves absolute and root-relative URLs directly', () => {
     expect(resolveMediaUrl('https://example.com/tile.jpg')).toBe('https://example.com/tile.jpg')

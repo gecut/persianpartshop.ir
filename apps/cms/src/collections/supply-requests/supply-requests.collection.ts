@@ -96,7 +96,7 @@ export const SupplyRequests: CollectionConfig = {
         WHERE product_id = ${productId} AND warehouse_id = ${sourceWarehouseId} AND is_active = true FOR SHARE
       `)
       if (!sourceCheck.rows.length) throw unavailable()
-      const selectedWarehouse = warehouseId === null ? null : lockedWarehouse.rows[0] as { name: string; code: string }
+      const selectedWarehouse = lockedWarehouse.rows[0] as { name: string; code: string }
       const user = await req.payload.findByID({ collection: 'users', id: userId, depth: 1, req })
       const product = await req.payload.findByID({ collection: 'products', id: productId, depth: 0, req })
       if (user.status !== 'active' || user.disableOrdering || user.hideExactStock) throw businessError('اجازهٔ ثبت این درخواست را ندارید.', 'FORBIDDEN', 403)
@@ -114,6 +114,7 @@ export const SupplyRequests: CollectionConfig = {
       const image = imageId ? await req.payload.findByID({ collection: 'media', id: imageId, depth: 0, req }) : null
       const now = new Date()
       const isV2 = warehouseId === null
+      const productFullName = ((product as { fullName?: string | null; name: string }).fullName ?? '').trim() || product.name
 
       data.trackingNumber = await nextTrackingNumber(req)
       data.requestNumber = String(data.trackingNumber)
@@ -121,9 +122,9 @@ export const SupplyRequests: CollectionConfig = {
       data.notes = notes
       data.idempotencyKey = supplyKeyHash(userId, key)
       data.fingerprintVersion = isV2 ? 2 : 1
-      data.warehouse = isV2 ? null : warehouseId
-      data.warehouseName = isV2 ? null : selectedWarehouse!.name
-      data.warehouseCode = isV2 ? null : selectedWarehouse!.code
+      data.warehouse = sourceWarehouseId
+      data.warehouseName = selectedWarehouse.name
+      data.warehouseCode = selectedWarehouse.code
       data.requestFingerprint = isV2
         ? supplyFingerprintV2(productId, Number(data.requestedQuantity), notes)
         : supplyFingerprintV1(productId, warehouseId!, Number(data.requestedQuantity), notes)
@@ -134,7 +135,7 @@ export const SupplyRequests: CollectionConfig = {
         unit: product.productType === 'other' ? product.unit ?? 'piece' : 'm2',
         cartonsPerPallet: product.productType === 'other' ? null : product.cartonsPerPallet ?? null,
         productSku: product.sku,
-        productName: product.name,
+        productName: productFullName,
         productImage: image?.url ?? null,
         responseDueAt: new Date(now.getTime() + 48 * 60 * 60 * 1000).toISOString(),
         reviewStartedAt: null,

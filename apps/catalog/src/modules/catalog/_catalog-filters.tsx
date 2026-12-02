@@ -23,6 +23,7 @@ export function CatalogFilters({ input, page, search }: CatalogFiltersProps) {
     input.brandIds.length +
     input.dimensionIds.length +
     input.colors.length +
+    input.glazes.length +
     input.grades.length +
     input.tagIds.length +
     Number(input.inStock) +

@@ -194,24 +194,95 @@ export interface Product {
    * محصول فعال در کاتالوگ فروشگاه نمایش داده می‌شود.
    */
   isActive?: boolean | null;
+  /**
+   * برای کاشی فقط نام پایه یا طرح را بدون تکرار رنگ، نوع لعاب و ابعاد وارد کنید؛ برای سایر اقلام عنوان کامل کالا را بنویسید.
+   */
   name: string;
   sku: string;
   /**
    * تغییر نوع کالای دارای رکورد انبار مجاز نیست.
    */
   productType?: ('tile' | 'other') | null;
+  /**
+   * این نام به‌صورت خودکار هنگام ذخیره از ترکیب نام پایه، رنگ، نوع لعاب و ابعاد برای کاشی (و برابر نام کالا برای سایر اقلام) محاسبه می‌شود.
+   */
+  fullName: string;
   category?: (number | null) | Category;
   brand?: (number | null) | Brand;
   /**
-   * مثلاً سفید، طوسی یا کرم.
+   * رنگ استاندارد کاشی را انتخاب کنید.
    */
-  color?: string | null;
+  color?:
+    | (
+        | 'سفید'
+        | 'صدفی'
+        | 'صدفی روشن'
+        | 'شیری'
+        | 'شیری روشن'
+        | 'کرم'
+        | 'کرم روشن'
+        | 'کرم تیره'
+        | 'بژ'
+        | 'بژ روشن'
+        | 'نسکافه ای'
+        | 'نسکافه ای روشن'
+        | 'طوسی'
+        | 'طوسی روشن'
+        | 'طوسی تیره'
+        | 'طوسی خیلی تیره'
+        | 'خاکستری'
+        | 'گریژ'
+        | 'ذغالی'
+        | 'نوک مدادی'
+        | 'مشکی'
+        | 'قهوه ای'
+        | 'قهوه ای روشن'
+        | 'قهوه ای تیره'
+        | 'شکلاتی'
+        | 'آبی'
+        | 'آبی روشن'
+        | 'آبی تیره'
+        | 'سرمه ای'
+        | 'سرمه ای تیره'
+        | 'فیروزه ای'
+        | 'گل آبی'
+        | 'سبز'
+        | 'سبز روشن'
+        | 'سبز تیره'
+        | 'قرمز'
+        | 'قرمز تیره'
+        | 'زرشکی'
+        | 'صورتی'
+        | 'گلد'
+        | 'طلایی'
+      )
+    | null;
+  glaze?:
+    | (
+        | 'matte'
+        | 'matte_punch'
+        | 'matte_porcelain'
+        | 'matte_punch_porcelain'
+        | 'polish'
+        | 'semi_polish'
+        | 'super_polish'
+        | 'nano_polish'
+        | 'trans'
+        | 'silky'
+        | 'leather'
+        | 'glossy'
+      )
+    | null;
   grade?: ('grade_1' | 'grade_2' | 'grade_3' | 'grade_4' | 'grade_d' | 'grade_c' | 'cg3') | null;
   /**
    * طرحی که این کالا یکی از نسخه‌های آن است. تغییر این فیلد فقط همین کالا را جابه‌جا می‌کند.
    */
   family?: (number | null) | ProductFamily;
   dimension?: (number | null) | Dimension;
+  /**
+   * ضخامت کاشی بر حسب میلی‌متر (بین ۰٫۱ تا ۲۰۰).
+   */
+  thicknessMm?: number | null;
   width?: number | null;
   height?: number | null;
   tags?: (number | Tag)[] | null;
@@ -1404,12 +1475,15 @@ export interface ProductsSelect<T extends boolean = true> {
   name?: T;
   sku?: T;
   productType?: T;
+  fullName?: T;
   category?: T;
   brand?: T;
   color?: T;
+  glaze?: T;
   grade?: T;
   family?: T;
   dimension?: T;
+  thicknessMm?: T;
   width?: T;
   height?: T;
   tags?: T;

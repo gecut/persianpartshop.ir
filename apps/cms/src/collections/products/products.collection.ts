@@ -1,5 +1,11 @@
 import type { CollectionConfig } from "payload";
-import { PRODUCT_GRADE_OPTIONS } from "@persianpart/contract";
+import {
+  glazeLabel,
+  PRODUCT_COLOR_OPTIONS,
+  PRODUCT_GLAZE_OPTIONS,
+  PRODUCT_GRADE_OPTIONS,
+} from "@persianpart/contract";
+import { computeFullNameBeforeChange } from "./_compute-full-name.before-change";
 import { syncSlugAndDimensions } from "./_sync-slug-and-dimensions.before-validate";
 import { isAdminAuthenticated, isCatalogManager } from "../../access/roles";
 import { logAction } from "../audit-logs/log-action";
@@ -15,13 +21,14 @@ export const Products: CollectionConfig = {
     plural: "محصولات",
   },
   admin: {
-    useAsTitle: "name",
+    useAsTitle: "fullName",
     defaultColumns: [
-      "name",
+      "fullName",
       "sku",
       "category",
       "brand",
       "dimension",
+      "thicknessMm",
       "basePricePerSqm",
       "isActive",
     ],
@@ -36,6 +43,7 @@ export const Products: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [syncSlugAndDimensions],
+    beforeChange: [computeFullNameBeforeChange],
     afterChange: [
       async ({ doc, previousDoc, operation, req, context }) => {
         if (context?.skipLogging) return;
@@ -68,6 +76,20 @@ export const Products: CollectionConfig = {
           if (previousDoc?.name !== doc.name) {
             changes.push(`عنوان: «${previousDoc?.name}» -> «${doc.name}»`);
           }
+          if ((previousDoc?.fullName ?? null) !== (doc.fullName ?? null)) {
+            changes.push(`نام کامل: «${previousDoc?.fullName || "-"}» -> «${doc.fullName || "-"}»`);
+          }
+          if ((previousDoc?.color ?? null) !== (doc.color ?? null)) {
+            changes.push(`رنگ: ${previousDoc?.color ?? "-"} -> ${doc.color ?? "-"}`);
+          }
+          if ((previousDoc?.glaze ?? null) !== (doc.glaze ?? null)) {
+            const prevGlaze = glazeLabel(previousDoc?.glaze) || previousDoc?.glaze || "-";
+            const nextGlaze = glazeLabel(doc.glaze) || doc.glaze || "-";
+            changes.push(`لعاب: ${prevGlaze} -> ${nextGlaze}`);
+          }
+          if ((previousDoc?.thicknessMm ?? null) !== (doc.thicknessMm ?? null)) {
+            changes.push(`ضخامت: ${previousDoc?.thicknessMm ?? "-"} -> ${doc.thicknessMm ?? "-"}`);
+          }
           const familyChangeLog = familyChange(previousDoc?.family, doc.family);
           if (familyChangeLog) {
             changes.push(familyChangeLog);
@@ -80,7 +102,7 @@ export const Products: CollectionConfig = {
           req,
           action: isCreate ? "product_create" : "product_update",
           entity: "products",
-          target: `${doc.name || "محصول"} (کد: ${doc.sku || doc.id})`,
+          target: `${doc.fullName || doc.name || "محصول"} (کد: ${doc.sku || doc.id})`,
           details,
         });
       },
@@ -93,7 +115,7 @@ export const Products: CollectionConfig = {
           req,
           action: "product_delete",
           entity: "products",
-          target: `${doc?.name || "محصول"} (شناسه: ${id})`,
+          target: `${doc?.fullName || doc?.name || "محصول"} (شناسه: ${id})`,
           details: `حذف کالا با کد ${doc?.sku || id}`,
         });
       },
@@ -110,7 +132,17 @@ export const Products: CollectionConfig = {
     {
       type: "row",
       fields: [
-        { name: "name", type: "text", required: true, label: "نام کالا", admin: { width: "45%" } },
+        {
+          name: "name",
+          type: "text",
+          required: true,
+          label: "نام پایه / طرح",
+          admin: {
+            width: "45%",
+            description:
+              "برای کاشی فقط نام پایه یا طرح را بدون تکرار رنگ، نوع لعاب و ابعاد وارد کنید؛ برای سایر اقلام عنوان کامل کالا را بنویسید.",
+          },
+        },
         { name: "sku", type: "text", required: true, unique: true, label: "کد کالا (SKU)", admin: { width: "30%" } },
         {
           name: "productType", type: "select", defaultValue: "tile", label: "نوع محصول",
@@ -121,6 +153,19 @@ export const Products: CollectionConfig = {
           ],
         },
       ],
+    },
+    {
+      name: "fullName",
+      type: "text",
+      required: true,
+      index: true,
+      label: "نام محاسباتی کالا",
+      admin: {
+        readOnly: true,
+        width: "100%",
+        description:
+          "این نام به‌صورت خودکار هنگام ذخیره از ترکیب نام پایه، رنگ، نوع لعاب و ابعاد برای کاشی (و برابر نام کالا برای سایر اقلام) محاسبه می‌شود.",
+      },
     },
     {
       type: "tabs",
@@ -137,13 +182,38 @@ export const Products: CollectionConfig = {
             },
             {
               type: "row",
+              admin: { condition: (data) => !data?.productType || data?.productType === "tile" },
               fields: [
-                { name: "color", type: "text", label: "رنگ غالب", admin: { width: "50%", description: "مثلاً سفید، طوسی یا کرم." } },
                 {
-                  name: "grade", type: "select", label: "درجه کیفی", admin: { width: "50%" },
-                  options: [...PRODUCT_GRADE_OPTIONS],
+                  name: "color",
+                  type: "select",
+                  hasMany: false,
+                  label: "رنگ غالب",
+                  options: [...PRODUCT_COLOR_OPTIONS],
+                  admin: {
+                    width: "50%",
+                    condition: (data) => !data?.productType || data?.productType === "tile",
+                    description: "رنگ استاندارد کاشی را انتخاب کنید.",
+                  },
+                },
+                {
+                  name: "glaze",
+                  type: "select",
+                  hasMany: false,
+                  label: "نوع لعاب",
+                  options: [...PRODUCT_GLAZE_OPTIONS],
+                  admin: {
+                    width: "50%",
+                    condition: (data) => !data?.productType || data?.productType === "tile",
+                  },
                 },
               ],
+            },
+            {
+              name: "grade",
+              type: "select",
+              label: "درجه کیفی",
+              options: [...PRODUCT_GRADE_OPTIONS],
             },
             {
               name: "family",
@@ -158,8 +228,43 @@ export const Products: CollectionConfig = {
               },
             },
             {
-              name: "dimension", type: "relationship", relationTo: "dimensions", label: "سایز / ابعاد",
+              type: "row",
               admin: { condition: (data) => !data?.productType || data?.productType === "tile" },
+              fields: [
+                {
+                  name: "dimension",
+                  type: "relationship",
+                  relationTo: "dimensions",
+                  label: "سایز / ابعاد",
+                  admin: {
+                    width: "50%",
+                    condition: (data) => !data?.productType || data?.productType === "tile",
+                  },
+                },
+                {
+                  name: "thicknessMm",
+                  type: "number",
+                  label: "ضخامت (میلی‌متر)",
+                  min: 0.1,
+                  max: 200,
+                  admin: {
+                    width: "50%",
+                    step: 0.5,
+                    condition: (data) => !data?.productType || data?.productType === "tile",
+                    description: "ضخامت کاشی بر حسب میلی‌متر (بین ۰٫۱ تا ۲۰۰).",
+                  },
+                  validate: (value: number | null | undefined) => {
+                    if (value == null) return true;
+                    if (!Number.isFinite(value) || value < 0.1 || value > 200) {
+                      return "ضخامت باید عددی بین ۰٫۱ تا ۲۰۰ میلی‌متر باشد.";
+                    }
+                    if (Math.abs(value * 100 - Math.round(value * 100)) > 1e-7) {
+                      return "ضخامت می‌تواند حداکثر دو رقم اعشار داشته باشد.";
+                    }
+                    return true;
+                  },
+                },
+              ],
             },
             { name: "width", type: "number", label: "عرض (cm)", admin: { hidden: true, readOnly: true } },
             { name: "height", type: "number", label: "طول (cm)", admin: { hidden: true, readOnly: true } },

@@ -30,3 +30,25 @@ test('offline dimension filter matches a stored name written with x', () => {
   ]
   expect(browseOffline(products, { ...defaultBrowseFilters, dimension: '30×30' }).map(record => record.id)).toEqual([1])
 })
+
+test('offline browse filters by glazes (value or label) and returns empty for unknown glaze', () => {
+  const products = [
+    product(1, { glaze: 'matte' }),
+    product(2, { glaze: 'nano_polish' }),
+    product(3, { glaze: null }),
+  ]
+  expect(browseOffline(products, { ...defaultBrowseFilters, glazes: ['matte'] }).map(record => record.id)).toEqual([1])
+  expect(browseOffline(products, { ...defaultBrowseFilters, glazes: ['matte', 'نانو پولیش'] }).map(record => record.id)).toEqual([1, 2])
+  expect(browseOffline(products, { ...defaultBrowseFilters, glazes: ['unknown_glaze'] })).toEqual([])
+})
+
+test('offline search matches fullName, baseName, and name, and default sort prefers fullName', () => {
+  const products = [
+    product(1, { name: 'طرح قدیم', baseName: 'کلکته', fullName: 'کلکته سفید پولیش ۶۰×۱۲۰' }),
+    product(2, { name: 'آلپ طوسی', baseName: 'آلپ', fullName: 'آلپ طوسی مات ۶۰×۶۰' }),
+  ]
+  expect(browseOffline(products, { ...defaultBrowseFilters, search: 'پولیش' }).map(record => record.id)).toEqual([1])
+  expect(browseOffline(products, { ...defaultBrowseFilters, search: 'کلکته' }).map(record => record.id)).toEqual([1])
+  expect(browseOffline(products, { ...defaultBrowseFilters, search: 'قدیم' }).map(record => record.id)).toEqual([1])
+  expect(browseOffline(products, { ...defaultBrowseFilters, sort: 'default' }).map(record => record.id)).toEqual([2, 1])
+})

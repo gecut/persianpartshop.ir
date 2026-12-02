@@ -104,3 +104,29 @@ test('visitor conditions narrow the published set without mutating the base poli
     ],
   )
 })
+
+test('compilePolicy, applyVisitorFilters, and hasEmptyCriteria support glazes', () => {
+  const settings = defaultCatalogSettings()
+  settings.paused = false
+  settings.base = 'filtered'
+  settings.criteria.glazes = ['matte', 'polish']
+
+  assert.equal(hasEmptyCriteria(settings), false)
+
+  const compiled = compilePolicy(settings)
+  assert.deepEqual(
+    compiled.clauses.find((item) => item.reasonCode === 'FILTER_GLAZE')?.condition,
+    { op: 'in', field: 'glaze', values: ['matte', 'polish'] },
+  )
+
+  const visitorInput = PublicCatalogBrowseSchema.parse({ glazes: ['super_polish'] })
+  const narrowed = applyVisitorFilters(compiled, visitorInput)
+  assert.equal(
+    compiled.clauses.some((item) => item.reasonCode === 'VISITOR_GLAZE'),
+    false,
+  )
+  assert.deepEqual(
+    narrowed.clauses.find((item) => item.reasonCode === 'VISITOR_GLAZE')?.condition,
+    { op: 'in', field: 'glaze', values: ['super_polish'] },
+  )
+})

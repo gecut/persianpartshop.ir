@@ -9,6 +9,7 @@ import type {
 import { cn } from '@heroui/react'
 import {
   formatGrade,
+  formatProductName,
   formatToman,
   formatUnit,
   toPersianDigits,
@@ -32,6 +33,7 @@ export function ProductCard({
   onNavigate,
   current = false,
 }: ProductCardProps) {
+  const displayName = formatProductName(product)
   const photo =
     ('cover' in product ? (product.cover ?? product.photos[0]) : null) ??
     config.fallbackImage
@@ -60,7 +62,7 @@ export function ProductCard({
           )}
           <img
             src={photo?.url ?? '/assets/images/placeholder.svg'}
-            alt={photo?.alt || product.name}
+            alt={photo?.alt || displayName}
             width={76}
             height={76}
             loading={priority ? 'eager' : 'lazy'}
@@ -79,7 +81,7 @@ export function ProductCard({
               {product.brand?.name}
             </span>
             <h3 className="text-xs min-[390px]:text-xs sm:text-sm font-medium text-foreground leading-[1.35] mt-0.5 wrap-break-word">
-              {product.name}
+              {displayName}
             </h3>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap mt-2">

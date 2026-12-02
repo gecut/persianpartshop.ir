@@ -32,6 +32,7 @@ export const ActivityFeedItemSchema = z.discriminatedUnion('kind', [
     productName: z.string(),
     productImage: z.string().nullable(),
     productImageThumbnail: z.string().optional(),
+    warehouseName: z.string().nullable().optional(),
     requestedQuantity: z.number().positive(),
     roundedQuantity: z.number().positive(),
     unit: z.string(),

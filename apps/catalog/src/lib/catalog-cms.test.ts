@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PayloadSDKError } from '@payloadcms/sdk'
+import { catalogOperations } from '@persianpart/contract/public-catalog'
 import { createCatalogCMSClient, isCatalogNotFound } from './catalog-cms'
 
 test('the real Payload SDK authenticates the direct CMS read and preserves cache options', async () => {
@@ -34,6 +35,29 @@ test('the real Payload SDK authenticates the direct CMS read and preserves cache
     () => createCatalogCMSClient({ baseURL: 'http://cms/api', apiKey: '' }),
     /CMS_API_KEY/,
   )
+})
+test('browse request preserves glazes filter array through Payload SDK', async () => {
+  let sentBody: unknown = null
+  const sdk = createCatalogCMSClient({
+    baseURL: 'http://cms.internal:5174/api',
+    apiKey: 'fixture-key',
+    fetch: async (_input, init) => {
+      sentBody = JSON.parse(String(init?.body))
+      return Response.json({ ok: true })
+    },
+  })
+  const payload = catalogOperations.browse.input.parse({
+    glazes: ['matte', 'nano_polish'],
+  })
+  await sdk.request({
+    path: '/catalog/browse',
+    method: 'POST',
+    json: payload,
+  })
+  assert.deepEqual((sentBody as { glazes?: string[] }).glazes, [
+    'matte',
+    'nano_polish',
+  ])
 })
 test('a missing CMS endpoint is infrastructure failure, not product not-found', () => {
   const error = (errors: { message: string; code?: string }[]) =>

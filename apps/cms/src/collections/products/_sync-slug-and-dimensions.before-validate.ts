@@ -2,6 +2,15 @@ import { sql } from '@payloadcms/db-postgres'
 import type { CollectionBeforeValidateHook } from 'payload'
 import { getTransactionDb } from '../../lib/transaction'
 import { businessError, fieldError, relationId } from '../../lib/validation'
+import {
+  computeProductFullNameFromDoc,
+  mergeProductFields,
+  normalizeColorField,
+  normalizeGlazeField,
+  normalizeProductType,
+  normalizeThicknessMm,
+  setCachedDimensionName,
+} from './_computed-name'
 import { calculateStockCartons, roundToTwoDecimals } from './_inventory-math'
 
 function skuSlug(sku: unknown): string {
@@ -12,7 +21,7 @@ function skuSlug(sku: unknown): string {
 export const syncSlugAndDimensions: CollectionBeforeValidateHook = async ({ data, originalDoc, operation, req }) => {
   if (!data) return data
   if (operation === 'create' && data.sqmPerCarton === undefined) data.sqmPerCarton = 1.44
-  const effective = { ...originalDoc, ...data }
+  const effective = mergeProductFields(originalDoc, data)
   if (operation === 'create' && !data.slug && data.sku) data.slug = skuSlug(data.sku)
   if (operation === 'update' && !data.slug && originalDoc?.slug) data.slug = originalDoc.slug
   for (const key of ['basePricePerSqm', 'weight', 'piecesPerCarton', 'itemsPerPack']) {
@@ -23,7 +32,8 @@ export const syncSlugAndDimensions: CollectionBeforeValidateHook = async ({ data
     if (!Number.isFinite(number) || number < minimum || (integer && !Number.isSafeInteger(number))) fieldError(key, 'مقدار باید عدد معتبر ' + (minimum ? 'صحیح و مثبت باشد.' : 'نامنفی باشد.'))
     data[key] = number
   }
-  if ((effective.productType ?? 'tile') === 'tile') {
+  const productType = normalizeProductType(effective.productType)
+  if (productType === 'tile') {
     const pieces = effective.piecesPerCarton === undefined ? 4 : effective.piecesPerCarton
     if (pieces == null || pieces === '' || !Number.isSafeInteger(Number(pieces)) || Number(pieces) < 1) fieldError('piecesPerCarton', 'تعداد در هر کارتن باید عدد صحیح مثبت باشد.')
     const factor = Number(effective.sqmPerCarton)
@@ -40,16 +50,44 @@ export const syncSlugAndDimensions: CollectionBeforeValidateHook = async ({ data
     data.inventorySqm = roundToTwoDecimals(value)
   }
 
+  if (productType === 'other') {
+    data.color = null
+    data.glaze = null
+    data.thicknessMm = null
+    data.dimension = null
+    effective.color = null
+    effective.glaze = null
+    effective.thicknessMm = null
+    effective.dimension = null
+  } else {
+    if (data.color !== undefined) {
+      data.color = normalizeColorField(data.color)
+      effective.color = data.color
+    }
+    if (data.glaze !== undefined) {
+      data.glaze = normalizeGlazeField(data.glaze)
+      effective.glaze = data.glaze
+    }
+    if (data.thicknessMm !== undefined) {
+      data.thicknessMm = normalizeThicknessMm(data.thicknessMm)
+      effective.thicknessMm = data.thicknessMm
+    }
+  }
+
   // Lock the dimension before products: dimension updates use the same lock order.
   const dimensionId = relationId(effective.dimension)
+  let dimensionName: string | null = null
   if (dimensionId != null) {
     const id = Number(dimensionId)
     if (!Number.isSafeInteger(id) || id <= 0) fieldError('dimension', 'ابعاد انتخاب‌شده معتبر نیست.')
     const db = await getTransactionDb(req)
-    const result = await db.execute(sql`SELECT width, height FROM dimensions WHERE id = ${id} FOR SHARE`)
-    if (!result.rows[0]) fieldError('dimension', 'ابعاد انتخاب‌شده یافت نشد.')
-    data.width = Number(result.rows[0].width)
-    data.height = Number(result.rows[0].height)
+    const result = await db.execute(sql`SELECT width, height, name FROM dimensions WHERE id = ${id} FOR SHARE`)
+    const row = result.rows[0]
+    if (!row) fieldError('dimension', 'ابعاد انتخاب‌شده یافت نشد.')
+    data.width = Number(row.width)
+    data.height = Number(row.height)
+    dimensionName = row.name == null ? null : String(row.name)
+    setCachedDimensionName(req, id, dimensionName)
   } else if (data.dimension !== undefined || operation === 'create') {
     data.width = null
     data.height = null
@@ -81,7 +119,8 @@ export const syncSlugAndDimensions: CollectionBeforeValidateHook = async ({ data
   delete data.stockCartons
   if (data.inventorySqm !== undefined || data.sqmPerCarton !== undefined) {
     const inventory = Number(data.inventorySqm ?? originalDoc?.inventorySqm ?? 0)
-    data.stockCartons = effective.productType === 'other' ? inventory : calculateStockCartons(inventory, Number(data.sqmPerCarton ?? originalDoc?.sqmPerCarton ?? 1.44))
+    data.stockCartons = productType === 'other' ? inventory : calculateStockCartons(inventory, Number(data.sqmPerCarton ?? originalDoc?.sqmPerCarton ?? 1.44))
   }
+  data.fullName = computeProductFullNameFromDoc(effective, dimensionName)
   return data
 }

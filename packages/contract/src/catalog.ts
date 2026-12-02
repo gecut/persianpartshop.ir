@@ -1,4 +1,5 @@
 import { CatalogMediaSchema } from './media'
+import { SupplyWarehouseSchema } from './supply-request'
 import { oc } from '@orpc/contract'
 import { openapi } from '@orpc/openapi'
 import { z } from 'zod'
@@ -19,6 +20,129 @@ export const PRODUCT_GRADE_OPTIONS = [
   { value: 'grade_c', label: 'گرید C' },
   { value: 'cg3', label: 'CG3' },
 ] as const
+
+export const PRODUCT_GLAZE_OPTIONS = [
+  { value: 'matte', label: 'مات' },
+  { value: 'matte_punch', label: 'مات پانچ' },
+  { value: 'matte_porcelain', label: 'مات پرسلان' },
+  { value: 'matte_punch_porcelain', label: 'مات پانچ پرسلان' },
+  { value: 'polish', label: 'پولیش' },
+  { value: 'semi_polish', label: 'سمی پولیش' },
+  { value: 'super_polish', label: 'سوپر پولیش' },
+  { value: 'nano_polish', label: 'نانو پولیش' },
+  { value: 'trans', label: 'ترانس' },
+  { value: 'silky', label: 'ابریشمی' },
+  { value: 'leather', label: 'چرمی' },
+  { value: 'glossy', label: 'براق' },
+] as const
+
+export const PRODUCT_GLAZE_VALUES = [
+  'matte',
+  'matte_punch',
+  'matte_porcelain',
+  'matte_punch_porcelain',
+  'polish',
+  'semi_polish',
+  'super_polish',
+  'nano_polish',
+  'trans',
+  'silky',
+  'leather',
+  'glossy',
+] as const
+
+export const ProductGlazeSchema = z.enum(PRODUCT_GLAZE_VALUES)
+export type ProductGlaze = z.infer<typeof ProductGlazeSchema>
+
+export function glazeLabel(value: string | null | undefined): string {
+  const trimmed = value?.trim()
+  if (!trimmed) return ''
+  return PRODUCT_GLAZE_OPTIONS.find((option) => option.value === trimmed)?.label ?? ''
+}
+
+export const PRODUCT_COLOR_VALUES = [
+  'سفید',
+  'صدفی',
+  'صدفی روشن',
+  'شیری',
+  'شیری روشن',
+  'کرم',
+  'کرم روشن',
+  'کرم تیره',
+  'بژ',
+  'بژ روشن',
+  'نسکافه ای',
+  'نسکافه ای روشن',
+  'طوسی',
+  'طوسی روشن',
+  'طوسی تیره',
+  'طوسی خیلی تیره',
+  'خاکستری',
+  'گریژ',
+  'ذغالی',
+  'نوک مدادی',
+  'مشکی',
+  'قهوه ای',
+  'قهوه ای روشن',
+  'قهوه ای تیره',
+  'شکلاتی',
+  'آبی',
+  'آبی روشن',
+  'آبی تیره',
+  'سرمه ای',
+  'سرمه ای تیره',
+  'فیروزه ای',
+  'گل آبی',
+  'سبز',
+  'سبز روشن',
+  'سبز تیره',
+  'قرمز',
+  'قرمز تیره',
+  'زرشکی',
+  'صورتی',
+  'گلد',
+  'طلایی',
+] as const
+
+export const ProductColorSchema = z.enum(PRODUCT_COLOR_VALUES)
+export type ProductColor = z.infer<typeof ProductColorSchema>
+
+export const PRODUCT_COLOR_OPTIONS: readonly { value: ProductColor; label: ProductColor }[] =
+  PRODUCT_COLOR_VALUES.map((color) => ({ value: color, label: color }))
+
+export function normalizeProductColor(value: string | null | undefined): string | null {
+  if (value == null) return null
+  const normalized = value
+    .normalize('NFC')
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/[\u200c\u200d\s]+/g, ' ')
+    .trim()
+  return normalized.length > 0 ? normalized : null
+}
+
+export function computeProductFullName(input: {
+  productType?: 'tile' | 'other' | null
+  name: string
+  color?: string | null
+  glaze?: string | null
+  dimensionName?: string | null
+}): string {
+  if (input.productType === 'other') {
+    return input.name.trim()
+  }
+
+  const parts = [
+    input.name,
+    normalizeProductColor(input.color),
+    glazeLabel(input.glaze),
+    input.dimensionName,
+  ]
+    .map((part) => part?.replace(/\s+/g, ' ').trim() ?? '')
+    .filter((part) => part.length > 0)
+
+  return parts.join(' ').replace(/\s+/g, ' ').trim()
+}
 
 export interface FamilyOrderKey {
   id: string | number
@@ -227,10 +351,15 @@ export const ProductCompletenessSchema = z.object({
 
 export type ProductCompleteness = z.infer<typeof ProductCompletenessSchema>
 
+export const ProductThicknessMmSchema = z.number().positive().max(200)
+export type ProductThicknessMm = z.infer<typeof ProductThicknessMmSchema>
+
 export const ProductSchema = z.object({
   id: EntityIdSchema,
   sku: z.string().trim().min(1, 'کد کالا (SKU) الزامی است'),
   name: z.string().trim().min(1, 'نام کالا الزامی است'),
+  baseName: z.string().optional().nullable(),
+  fullName: z.string().optional().nullable(),
   slug: SlugSchema,
 
   productType: z.enum(['tile', 'other']).default('tile'),
@@ -239,11 +368,13 @@ export const ProductSchema = z.object({
   brandId: EntityIdSchema.optional().nullable(),
 
   color: z.string().optional().nullable(),
+  glaze: ProductGlazeSchema.nullable().optional(),
   grade: z.string().optional().nullable(),
   tags: z.array(z.string()).default([]),
 
   width: z.number().positive('عرض کاشی (cm) الزامی است').optional().nullable(),
   height: z.number().positive('طول کاشی (cm) الزامی است').optional().nullable(),
+  thicknessMm: ProductThicknessMmSchema.nullable().optional(),
 
   piecesPerCarton: z.number().int().positive('تعداد در کارتن الزامی است').optional().nullable(),
   sqmPerCarton: z.number().positive('متراژ هر کارتن الزامی است').optional().nullable(),
@@ -274,15 +405,19 @@ export type Product = z.infer<typeof ProductSchema>
 export const CreateProductInputSchema = z.object({
   sku: z.string().trim().min(1, 'کد SKU الزامی است'),
   name: z.string().trim().min(1, 'نام کالا الزامی است'),
+  baseName: z.string().optional().nullable(),
+  fullName: z.string().optional().nullable(),
   slug: SlugSchema,
   productType: z.enum(['tile', 'other']).default('tile'),
   categoryId: EntityIdSchema.optional().nullable(),
   brandId: EntityIdSchema.optional().nullable(),
   color: z.string().optional().nullable(),
+  glaze: ProductGlazeSchema.nullable().optional(),
   grade: z.string().optional().nullable(),
   tags: z.array(z.string()).default([]),
   width: z.number().positive().optional().nullable(),
   height: z.number().positive().optional().nullable(),
+  thicknessMm: ProductThicknessMmSchema.nullable().optional(),
   piecesPerCarton: z.number().int().positive().optional().nullable(),
   sqmPerCarton: z.number().positive().optional().nullable(),
   unit: z.enum(['bag', 'bucket', 'pack', 'piece', 'kg', 'liter', 'can', 'branch', 'box', 'roll', 'm2']).optional().nullable(),
@@ -303,15 +438,19 @@ export type CreateProductInput = z.infer<typeof CreateProductInputSchema>
 export const UpdateProductInputSchema = z.object({
   id: EntityIdSchema,
   name: z.string().min(1).optional(),
+  baseName: z.string().optional().nullable(),
+  fullName: z.string().optional().nullable(),
   slug: SlugSchema.optional(),
   productType: z.enum(['tile', 'other']).optional(),
   categoryId: EntityIdSchema.optional().nullable(),
   brandId: EntityIdSchema.optional().nullable(),
   color: z.string().optional().nullable(),
+  glaze: ProductGlazeSchema.nullable().optional(),
   grade: z.string().optional().nullable(),
   tags: z.array(z.string()).optional(),
   width: z.number().positive().optional().nullable(),
   height: z.number().positive().optional().nullable(),
+  thicknessMm: ProductThicknessMmSchema.nullable().optional(),
   piecesPerCarton: z.number().int().positive().optional().nullable(),
   sqmPerCarton: z.number().positive().optional().nullable(),
   unit: z.enum(['bag', 'bucket', 'pack', 'piece', 'kg', 'liter', 'can', 'branch', 'box', 'roll', 'm2']).optional().nullable(),
@@ -334,6 +473,7 @@ export const ProductFilterInputSchema = PaginationInputSchema.extend({
   categoryId: EntityIdSchema.optional(),
   brandId: EntityIdSchema.optional(),
   color: z.string().optional(),
+  glaze: z.string().optional(),
   grade: z.string().optional(),
   isActive: z.coerce.boolean().optional(),
 })
@@ -371,6 +511,8 @@ export const CatalogProductSchema = z.object({
   id: EntityIdSchema,
   sku: z.string(),
   name: z.string(),
+  baseName: z.string().optional().nullable(),
+  fullName: z.string().optional().nullable(),
   slug: z.string(),
 
   productType: z.enum(['tile', 'other']).default('tile'),
@@ -382,11 +524,13 @@ export const CatalogProductSchema = z.object({
   brandName: z.string().optional(),
 
   color: z.string().optional().nullable(),
+  glaze: ProductGlazeSchema.nullable().optional(),
   grade: z.string().optional().nullable(),
   tags: z.array(z.string()),
 
   width: z.number().positive().optional().nullable(),
   height: z.number().positive().optional().nullable(),
+  thicknessMm: ProductThicknessMmSchema.nullable().optional(),
 
   piecesPerCarton: z.number().int().positive().optional().nullable(),
   sqmPerCarton: z.number().positive().optional().nullable(),
@@ -419,19 +563,24 @@ export const CatalogProductDetailSchema = z.object({
   id: z.union([z.number().int().positive(), EntityIdSchema]),
   sku: z.string().min(1),
   name: z.string().min(1),
+  baseName: z.string().nullish(),
+  fullName: z.string().nullish(),
   slug: z.string().min(1),
   productType: z.enum(['tile', 'other']).nullish(),
   category: CatalogRelationSchema.nullish(),
   brand: CatalogRelationSchema.nullish(),
   color: z.string().nullish(),
+  glaze: ProductGlazeSchema.nullable().optional(),
   grade: z.string().nullish(),
   tags: z.array(CatalogRelationSchema).nullish(),
   dimension: z.union([z.number().int().positive(), EntityIdSchema, z.object({ id: z.number().int().positive(), name: z.string(), width: z.number(), height: z.number() })]).nullish(),
   width: z.number().nullish(),
   height: z.number().nullish(),
+  thicknessMm: ProductThicknessMmSchema.nullable().optional(),
   sqmPerCarton: z.number().nullish(),
   cartonsPerPallet: z.number().int().positive().nullable().optional(),
   hasSupplySource: z.boolean().optional(),
+  supplyWarehouses: z.array(SupplyWarehouseSchema).optional(),
   matchesInStockFilter: z.boolean().optional(),
   piecesPerCarton: z.number().nullish(),
   unit: z.string().nullish(),
@@ -467,6 +616,7 @@ export const CatalogBrowseInputSchema = z.object({
   dimension: z.string().nullable().default(null),
   brands: z.array(z.string()).max(100).default([]),
   colors: z.array(z.string()).max(100).default([]),
+  glazes: z.array(z.string()).max(100).default([]),
   grades: z.array(z.string()).max(100).default([]),
   tags: z.array(z.string()).max(100).default([]),
   category: z.string().nullable().default(null),
@@ -494,6 +644,7 @@ export const CatalogFilterInputSchema = z
     categoryId: z.union([EntityIdSchema, z.number().int().positive()]).optional(),
     brandId: z.union([EntityIdSchema, z.number().int().positive()]).optional(),
     color: z.string().trim().max(50).optional(),
+    glaze: z.string().trim().max(50).optional(),
     grade: z.string().trim().max(50).optional(),
     tag: z.string().trim().max(50).optional(),
     width: z.coerce.number().positive().optional(),

@@ -127,8 +127,10 @@ export const prepareOrderBeforeValidate: CollectionBeforeValidateHook = async ({
       throw businessError(`محصول با شناسه ${productId} یافت نشد.`)
     }
 
+    const productFullName = ((productDoc as { fullName?: string | null; name: string }).fullName ?? '').trim() || productDoc.name
+
     if (productDoc.isActive === false) {
-      throw businessError(`محصول ${productDoc.name || productId} غیرفعال است.`)
+      throw businessError(`محصول ${productFullName || productId} غیرفعال است.`)
     }
 
     const categoryId = typeof productDoc.category === 'object' ? productDoc.category?.id : productDoc.category
@@ -172,7 +174,7 @@ export const prepareOrderBeforeValidate: CollectionBeforeValidateHook = async ({
       unitPrice,
       totalPrice,
       productSku: productDoc.sku,
-      productName: productDoc.name,
+      productName: productFullName,
     })
 
     calculatedSubtotal += totalPrice

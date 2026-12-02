@@ -1,23 +1,50 @@
 import type { Metadata } from 'next'
 import type { CatalogOutput } from '@persianpart/contract/public-catalog'
 import type { PublicCatalogProduct } from '@persianpart/contract/public-catalog'
+import {
+  formatColor,
+  formatProductName,
+  hasColorInName,
+  hasDimensionInName,
+} from '@/lib/format'
 
-function productMetadataDescription(product: PublicCatalogProduct): string {
+type ProductShareInput = PublicCatalogProduct & { fullName?: string | null }
+
+function productMetadataDescription(product: ProductShareInput): string {
+  const displayName = formatProductName(product)
+  const includeDimension =
+    product.productType !== 'other' &&
+    Boolean(product.dimension?.name) &&
+    !hasDimensionInName(
+      displayName,
+      product.dimension?.name,
+      product.width,
+      product.height,
+    )
+  const formattedColor =
+    product.productType !== 'other' ? formatColor(product.color) : ''
+  const includeColor =
+    Boolean(formattedColor) && !hasColorInName(displayName, product.color)
+
   return [
-    product.name,
+    displayName,
     product.brand?.name,
     product.category?.name,
-    product.dimension?.name,
-    product.color,
+    includeDimension ? product.dimension?.name : null,
+    includeColor ? formattedColor : null,
   ]
     .filter(Boolean)
     .join('، ')
 }
 
 export function buildProductShareMetadata(
-  { product, config }: Pick<CatalogOutput<'product'>, 'product' | 'config'>,
+  {
+    product,
+    config,
+  }: { product: ProductShareInput; config: CatalogOutput<'product'>['config'] },
   origin: string,
 ): Metadata {
+  const displayName = formatProductName(product)
   const url = `${origin}/p/${product.id}`
   const description = productMetadataDescription(product)
   const image =
@@ -26,19 +53,19 @@ export function buildProductShareMetadata(
     config.shareImage ??
     config.fallbackImage
   return {
-    title: product.name,
+    title: displayName,
     description,
     openGraph: {
       type: 'website',
       locale: 'fa_IR',
-      title: product.name,
+      title: displayName,
       description,
       url,
       ...(image ? { images: [image] } : {}),
     },
     twitter: {
       card: image ? 'summary_large_image' : 'summary',
-      title: product.name,
+      title: displayName,
       description,
       ...(image ? { images: [image.url] } : {}),
     },

@@ -97,3 +97,47 @@ test('sharing images prefer product, then configured sharing image, then fallbac
     )
   }
 })
+
+test('metadata prefers fullName and avoids duplicating dimension or color when already in title', () => {
+  const tileWithFullName = {
+    ...product,
+    name: 'کلکته',
+    fullName: 'کلکته سفید پولیش ۶۰×۱۲۰',
+    brand: { id: 1, name: 'برند نمونه' },
+    category: { id: 2, name: 'سرامیک' },
+    dimension: { id: 3, name: '60×120' },
+    width: 60,
+    height: 120,
+    color: 'سفید',
+  }
+  const metadata = buildProductShareMetadata(
+    { product: tileWithFullName, config },
+    'https://catalog.example.com',
+  )
+  assert.equal(metadata.title, 'کلکته سفید پولیش ۶۰×۱۲۰')
+  assert.equal(metadata.openGraph?.title, 'کلکته سفید پولیش ۶۰×۱۲۰')
+  assert.equal(
+    metadata.description,
+    'کلکته سفید پولیش ۶۰×۱۲۰، برند نمونه، سرامیک',
+  )
+})
+
+test('metadata keeps dimension and color when not represented in product title', () => {
+  const legacyTile = {
+    ...product,
+    name: 'کلکته',
+    brand: { id: 1, name: 'برند نمونه' },
+    dimension: { id: 3, name: '60×120' },
+    width: 60,
+    height: 120,
+    color: 'قهوه‌ای تیره',
+  }
+  const metadata = buildProductShareMetadata(
+    { product: legacyTile, config },
+    'https://catalog.example.com',
+  )
+  assert.equal(
+    metadata.description,
+    'کلکته، برند نمونه، 60×120، قهوه ای تیره',
+  )
+})

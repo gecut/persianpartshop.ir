@@ -84,7 +84,11 @@ export function publicConfig(
   })
 }
 export function mapPublicProduct(
-  product: Omit<Product, 'slug' | 'createdAt'>,
+  product: Omit<Product, 'slug' | 'createdAt' | 'fullName' | 'glaze' | 'thicknessMm'> & {
+    fullName?: string | null
+    glaze?: string | null
+    thicknessMm?: number | null
+  },
   row: CatalogQueryResult['rows'][number],
   settings: CatalogSettings,
   detail = false,
@@ -121,15 +125,23 @@ export function mapPublicProduct(
             quantity: cap != null && row.quantity > cap ? cap : row.quantity,
             capped: cap != null && row.quantity > cap,
           }
+  const rawGlaze = product.glaze ?? row.glaze
+  const glaze = typeof rawGlaze === 'string' && rawGlaze.trim().length > 0 ? rawGlaze.trim() : null
+  const rawThickness = product.thicknessMm ?? row.thicknessMm
+  const thicknessMm =
+    rawThickness != null && Number.isFinite(rawThickness) && rawThickness > 0 && rawThickness <= 200
+      ? rawThickness
+      : null
   return PublicCatalogProductSchema.parse({
     id: String(product.id),
-    name: product.name,
+    name: product.fullName || product.name,
     sku: product.sku,
     productType: product.productType ?? null,
     category: relation(product.category),
     brand: relation(product.brand),
     dimension: relation(product.dimension),
     color: product.color ?? null,
+    glaze,
     grade: product.grade ?? null,
     tags: (product.tags ?? []).flatMap((tag) => {
       const item = relation(tag)
@@ -137,6 +149,7 @@ export function mapPublicProduct(
     }),
     width: positive(product.width),
     height: positive(product.height),
+    thicknessMm,
     unit:
       product.productType === 'other'
         ? (product.unit ?? null)
@@ -180,10 +193,12 @@ export function toFamilyOption(
     brand: product.brand,
     dimension: product.dimension,
     color: product.color,
+    glaze: product.glaze ?? null,
     grade: product.grade,
     tags: product.tags,
     width: product.width,
     height: product.height,
+    thicknessMm: product.thicknessMm ?? null,
     unit: product.unit,
     weight: product.weight,
     itemsPerPack: product.itemsPerPack,

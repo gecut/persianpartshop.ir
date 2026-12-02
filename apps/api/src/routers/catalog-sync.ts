@@ -19,9 +19,9 @@ export async function catalogScope(context: Context) {
 }
 type Scope = Awaited<ReturnType<typeof catalogScope>>
 const productProjection = {
-  name: true, sku: true, slug: true, isActive: true, productType: true,
-  category: true, brand: true, color: true, grade: true, tags: true, dimension: true,
-  family: true,
+  name: true, fullName: true, sku: true, slug: true, isActive: true, productType: true,
+  category: true, brand: true, color: true, glaze: true, grade: true, tags: true, dimension: true,
+  family: true, thicknessMm: true,
   width: true, height: true, basePricePerSqm: true, sqmPerCarton: true, piecesPerCarton: true,
   cartonsPerPallet: true, unit: true, weight: true, secondary_unit: true, itemsPerPack: true,
   approxCoverage: true, cover: true, gallery: true, richDescription: true, createdAt: true, updatedAt: true,

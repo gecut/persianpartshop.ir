@@ -22,7 +22,10 @@ const list = customerOnly.activityFeed.list.handler(async ({ input, context }) =
   headers['Authorization'] = `admins API-Key ${apiKey}`
 
   try {
-    const response = await fetch(`${cmsUrl}/activity-feed?${params.toString()}`, { headers })
+    const response = await fetch(`${cmsUrl}/activity-feed?${params.toString()}`, {
+      headers,
+      signal: context.req.signal,
+    })
     if (!response.ok) {
       throw new ORPCError('INTERNAL_SERVER_ERROR', { message: 'دریافت فعالیت‌ها با خطا مواجه شد.' })
     }
@@ -38,7 +41,11 @@ const list = customerOnly.activityFeed.list.handler(async ({ input, context }) =
         }))
         return { ...item, productImageThumbnails }
       }
-      return { ...item, productImageThumbnail: item.productImage ? thumbnails.get(item.productImage) : undefined }
+      return {
+        ...item,
+        warehouseName: item.warehouseName ?? null,
+        productImageThumbnail: item.productImage ? thumbnails.get(item.productImage) : undefined,
+      }
     }) }
   } catch (err) {
     if (err instanceof ORPCError) throw err

@@ -16,6 +16,7 @@ export type CatalogPredicate =
         | 'brand'
         | 'dimension'
         | 'color'
+        | 'glaze'
         | 'grade'
         | 'status'
       values: (string | number)[]
@@ -49,6 +50,8 @@ export const CatalogQueryResultSchema = z
           price: z.number().nullable(),
           quantity: z.number(),
           status: CatalogStatusSchema,
+          glaze: z.string().nullable().optional(),
+          thicknessMm: z.number().nullable().optional(),
         })
         .strict(),
     ),

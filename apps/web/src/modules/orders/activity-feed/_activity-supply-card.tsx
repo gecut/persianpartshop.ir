@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { formatToman, toPersianDigits } from '@/lib/utils/currency'
 import { formatPersianDate, formatPersianDateTime } from '@/lib/utils/date'
 import { formatUnit } from '@/lib/utils/unit'
-import { ArrowLeftIcon, TomanIcon } from '@/components/ui/icons'
+import { ArrowLeftIcon, MapPinIcon, TomanIcon } from '@/components/ui/icons'
 
 export function getSupplyStatusColor(status: string): 'primary' | 'warning' | 'success' | 'danger' | 'secondary' {
   if (status === 'supplied') return 'success'
@@ -58,6 +58,12 @@ export const ActivitySupplyCard = React.memo(function ActivitySupplyCard({
           />
           <div className="min-w-0 flex-1">
             <h4 className="text-sm font-bold text-foreground truncate">{item.productName}</h4>
+            {item.warehouseName?.trim() && (
+              <p className="text-xs text-muted mt-0.5 flex items-center gap-1 truncate">
+                <MapPinIcon size={12} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">انبار استعلامی: {item.warehouseName.trim()}</span>
+              </p>
+            )}
             <p className="text-xs text-muted mt-0.5">
               درخواستی: {toPersianDigits(item.requestedQuantity)} {formatUnit(item.unit)} (معادل{' '}
               {toPersianDigits(item.roundedQuantity)} {formatUnit(item.unit)})

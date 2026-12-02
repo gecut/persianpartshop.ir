@@ -61,3 +61,88 @@ test('catalogQuerySQL parameters familyId and wraps policy condition', () => {
   assert.ok(!resultWithoutFamily.text.includes('p.family_id'))
   assert.ok(resultWithoutFamily.text.includes('WHERE ('))
 })
+
+test('catalogQuerySQL supports glaze filter, glazes facet, fullName search/sort, and glaze/thicknessMm projection', () => {
+  const policy: CompiledCatalogPolicy = {
+    clauses: [
+      { reasonCode: 'VISITOR_GLAZE', condition: { op: 'in', field: 'glaze', values: ['matte', 'polish'] } },
+      { reasonCode: 'VISITOR_SEARCH', condition: { op: 'search', value: 'کلکته' } },
+    ],
+    pricing: {
+      showPrice: true,
+      percentage: 0,
+      roundingStep: 1,
+      note: '',
+    },
+    condition: {
+      op: 'and',
+      items: [
+        { op: 'active' },
+        { op: 'ref', code: 'VISITOR_GLAZE' },
+        { op: 'ref', code: 'VISITOR_SEARCH' },
+      ],
+    },
+  }
+
+  const browseSql = catalogQuerySQL({ policy, mode: 'browse', sort: 'default' })
+  assert.ok(/p\.glaze::text\s*=\s*ANY\(\$\d+::text\[\]\)/.test(browseSql.text))
+  assert.ok(browseSql.params.some((param) => Array.isArray(param) && param.includes('matte') && param.includes('polish')))
+  assert.ok(!browseSql.text.includes("'matte'"))
+  assert.ok(browseSql.text.includes("COALESCE(NULLIF(p.full_name, ''), p.name)"))
+  assert.ok(browseSql.text.includes("ORDER BY COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC"))
+  assert.ok(browseSql.text.includes('p.glaze::text AS glaze'))
+  assert.ok(browseSql.text.includes('p.thickness_mm AS thickness_mm'))
+  assert.ok(browseSql.text.includes("'glaze',glaze,'thicknessMm',thickness_mm"))
+  assert.ok(browseSql.text.includes("'glazes','[]'::json"))
+
+  const facetsSql = catalogQuerySQL({ policy, mode: 'facets' })
+  assert.ok(facetsSql.text.includes("'glazes', COALESCE((SELECT json_agg(x.glaze ORDER BY x.glaze) FROM (SELECT DISTINCT glaze::text AS glaze FROM matching WHERE glaze IS NOT NULL AND glaze::text <> '') x),'[]'::json)"))
+
+  const emptyGlazeSql = catalogQuerySQL({
+    policy: {
+      ...policy,
+      clauses: [],
+      condition: { op: 'in', field: 'glaze', values: [] },
+    },
+    mode: 'browse',
+  })
+  assert.ok(emptyGlazeSql.text.includes('WHERE (FALSE)'))
+})
+
+test('catalogQuerySQL casts color to ::text in facet, search, and color-filter clauses', () => {
+  const policy: CompiledCatalogPolicy = {
+    clauses: [
+      { reasonCode: 'VISITOR_COLOR', condition: { op: 'in', field: 'color', values: ['سفید', 'طوسی'] } },
+      { reasonCode: 'VISITOR_SEARCH', condition: { op: 'search', value: 'سفید' } },
+    ],
+    pricing: {
+      showPrice: true,
+      percentage: 0,
+      roundingStep: 1,
+      note: '',
+    },
+    condition: {
+      op: 'and',
+      items: [
+        { op: 'active' },
+        { op: 'ref', code: 'VISITOR_COLOR' },
+        { op: 'ref', code: 'VISITOR_SEARCH' },
+      ],
+    },
+  }
+
+  const browseSql = catalogQuerySQL({ policy, mode: 'browse' })
+  assert.ok(/p\.color::text\s*=\s*ANY\(\$\d+::text\[\]\)/.test(browseSql.text))
+  assert.ok(browseSql.params.some((param) => Array.isArray(param) && param.includes('سفید') && param.includes('طوسی')))
+  assert.ok(browseSql.text.includes("COALESCE(p.color::text,'')"))
+  assert.ok(!browseSql.text.includes("COALESCE(p.color,'')"))
+
+  const facetsSql = catalogQuerySQL({ policy, mode: 'facets' })
+  assert.ok(
+    facetsSql.text.includes(
+      "'colors', COALESCE((SELECT json_agg(x.color ORDER BY x.color) FROM (SELECT DISTINCT color::text AS color FROM matching WHERE color IS NOT NULL AND color::text <> '') x),'[]'::json)",
+    ),
+  )
+  assert.ok(!facetsSql.text.includes("color <> ''"))
+  assert.ok(facetsSql.text.includes("COALESCE(p.color::text,'')"))
+})

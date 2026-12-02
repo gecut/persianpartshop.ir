@@ -1,5 +1,5 @@
-import type { Product } from "./product-types"
-import { PRODUCT_GRADE_OPTIONS, type CatalogRecord } from "@persianpart/contract"
+import type { Product, SupplyWarehouse } from "./product-types"
+import { PRODUCT_GRADE_OPTIONS, ProductGlazeSchema, type CatalogRecord } from "@persianpart/contract"
 import { catalogProductImages } from "@/lib/media-url"
 import { toPersianDigits } from "@/lib/utils/currency"
 import { match, P } from "ts-pattern"
@@ -51,6 +51,22 @@ function getDescriptionText(value: unknown): string | undefined {
     .otherwise(() => undefined);
 }
 
+function mapSupplyWarehouses(rawWarehouses: CatalogRecord["supplyWarehouses"]): SupplyWarehouse[] {
+  if (!Array.isArray(rawWarehouses)) return [];
+  const seenIds = new Set<number>();
+  const result: SupplyWarehouse[] = [];
+  for (const warehouse of rawWarehouses) {
+    if (!warehouse || typeof warehouse !== "object") continue;
+    const id = Number(warehouse.id);
+    const name = typeof warehouse.name === "string" ? warehouse.name.trim() : "";
+    const code = typeof warehouse.code === "string" ? warehouse.code.trim() : "";
+    if (!Number.isSafeInteger(id) || id <= 0 || !name || seenIds.has(id)) continue;
+    seenIds.add(id);
+    result.push({ id, code, name });
+  }
+  return result;
+}
+
 type CatalogProductInput = Omit<CatalogRecord, "createdAt"> & {
   brandName?: string;
   categoryName?: string;
@@ -96,16 +112,32 @@ export function mapCatalogProduct(item: CatalogProductInput): Product {
     .with([false, false, false], () => "in_stock" as const)
     .exhaustive();
 
+  const rawName = typeof item.name === "string" ? item.name.trim() : "";
+  const fullName = typeof item.fullName === "string" && item.fullName.trim() ? item.fullName.trim() : null;
+  const baseName = typeof item.baseName === "string" && item.baseName.trim() ? item.baseName.trim() : (rawName || null);
+  const displayName = fullName || rawName || item.name;
+
+  const parsedGlaze = typeof item.glaze === "string" ? ProductGlazeSchema.safeParse(item.glaze.trim()) : null;
+  const glaze = parsedGlaze?.success ? parsedGlaze.data : null;
+
+  const rawThickness = typeof item.thicknessMm === "number" ? item.thicknessMm : Number.NaN;
+  const thicknessMm = Number.isFinite(rawThickness) && rawThickness > 0 && rawThickness <= 200 ? rawThickness : null;
+
+  const supplyWarehouses = mapSupplyWarehouses(item.supplyWarehouses);
+
   return {
     id: String(item.id),
     slug: item.slug || `product-${item.id}`,
-    name: item.name,
+    name: displayName,
+    baseName,
+    fullName,
     sku: item.sku,
     productType: item.productType || (isOther ? "other" : "tile"),
     dimensions: { width, height },
     dimension: dimStr,
     brand: brandName,
     color: item.color || "استاندارد",
+    glaze,
     grade: item.grade ? formatGrade(item.grade) : undefined,
     category: categoryName,
     categoryId:
@@ -126,11 +158,13 @@ export function mapCatalogProduct(item: CatalogProductInput): Product {
     discountPlanTitle,
     sqmPerCarton: isOther ? 1 : item.sqmPerCarton || 1.44,
     cartonsPerPallet: isOther ? null : item.cartonsPerPallet ?? null,
-    hasSupplySource: Boolean(item.hasSupplySource),
+    hasSupplySource: Boolean(item.hasSupplySource) || supplyWarehouses.length > 0,
+    supplyWarehouses,
     areaPerCarton: isOther ? 1 : item.sqmPerCarton || 1.44,
     piecesPerCarton: item.piecesPerCarton || 1,
     tilesPerCarton: item.piecesPerCarton || 1,
     cartonWeightKg: item.weight != null ? Number(item.weight) : 28,
+    thicknessMm,
     hideExactStock: Boolean(item.hideExactStock),
     inventorySqm:
       item.availability === "out_of_stock" ? 0 : Number(item.inventorySqm || 0),

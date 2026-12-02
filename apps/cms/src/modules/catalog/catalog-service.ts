@@ -31,22 +31,26 @@ const emptyFacets = () => ({
   dimensions: [],
   tags: [],
   colors: [],
+  glazes: [],
   grades: [],
 })
 const unavailable = () =>
   new APIError('دریافت کاتالوگ ممکن نشد؛ دوباره تلاش کنید.', 503)
 const projection = {
   name: true,
+  fullName: true,
   sku: true,
   productType: true,
   category: true,
   brand: true,
   dimension: true,
   color: true,
+  glaze: true,
   grade: true,
   tags: true,
   width: true,
   height: true,
+  thicknessMm: true,
   unit: true,
   sqmPerCarton: true,
   piecesPerCarton: true,
@@ -59,7 +63,7 @@ const projection = {
   gallery: true,
   family: true,
   updatedAt: true,
-} satisfies ProductsSelect
+} as ProductsSelect
 const { richDescription: _rich, cover: _cover, gallery: _gallery, ...familyProjection } = projection
 
 export function createCatalogService(req: PayloadRequest) {

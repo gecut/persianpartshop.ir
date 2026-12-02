@@ -7,6 +7,7 @@ import { mapPublicProduct, publicConfig, toFamilyOption } from './catalog-mapper
 const product: Product = {
   id: 1,
   name: 'کالا',
+  fullName: 'کالا',
   sku: 'SKU-1',
   slug: 'private-slug',
   createdAt: '2026-01-01',
@@ -120,10 +121,12 @@ test('toFamilyOption keeps hidden modes and drops non-option fields', () => {
     'brand',
     'dimension',
     'color',
+    'glaze',
     'grade',
     'tags',
     'width',
     'height',
+    'thicknessMm',
     'unit',
     'weight',
     'itemsPerPack',
@@ -163,4 +166,46 @@ test('blur placeholder: cover always, gallery only in detail, legacy records sta
   assert.equal(list.photos.some(photo => photo.blurCSS), false)
   const detail = mapPublicProduct(withMedia, row, settings, true)
   assert.deepEqual(detail.photos.map(photo => Boolean(photo.blurCSS)), [true, true, false, false])
+})
+
+test('mapPublicProduct uses fullName as name with fallback and maps glaze & thicknessMm', () => {
+  const settings = defaultCatalogSettings()
+
+  const withSpecs = mapPublicProduct(
+    {
+      ...product,
+      name: 'کلکته',
+      fullName: 'کلکته سفید پولیش ۶۰×۱۲۰',
+      glaze: 'polish',
+      thicknessMm: 10.5,
+    },
+    row,
+    settings,
+  )
+  assert.equal(withSpecs.name, 'کلکته سفید پولیش ۶۰×۱۲۰')
+  assert.equal(withSpecs.glaze, 'polish')
+  assert.equal(withSpecs.thicknessMm, 10.5)
+
+  const option = toFamilyOption(withSpecs)
+  assert.equal(option.name, 'کلکته سفید پولیش ۶۰×۱۲۰')
+  assert.equal(option.glaze, 'polish')
+  assert.equal(option.thicknessMm, 10.5)
+
+  const fromRowFallback = mapPublicProduct(
+    { ...product, name: 'طرح پایه', fullName: '' },
+    { ...row, glaze: 'matte', thicknessMm: 9 },
+    settings,
+  )
+  assert.equal(fromRowFallback.name, 'طرح پایه')
+  assert.equal(fromRowFallback.glaze, 'matte')
+  assert.equal(fromRowFallback.thicknessMm, 9)
+
+  const invalidSpecs = mapPublicProduct(
+    { ...product, fullName: null, glaze: '   ', thicknessMm: 250 },
+    { ...row, glaze: null, thicknessMm: -3 },
+    settings,
+  )
+  assert.equal(invalidSpecs.name, product.name)
+  assert.equal(invalidSpecs.glaze, null)
+  assert.equal(invalidSpecs.thicknessMm, null)
 })

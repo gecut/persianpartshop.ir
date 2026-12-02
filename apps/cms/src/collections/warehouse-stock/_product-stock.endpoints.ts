@@ -64,7 +64,7 @@ export async function adjustProductStock(req: PayloadRequest, productIdentifier:
     `)
     if (!warehouse) throw businessError('انبار فعال نیست.', 'WAREHOUSE_UNAVAILABLE')
     const { rows: [product] } = await db.execute(sql`
-      SELECT name, sku FROM products WHERE id = ${productId.data} FOR NO KEY UPDATE
+      SELECT COALESCE(NULLIF(p.full_name, ''), p.name) AS name, p.sku FROM products p WHERE p.id = ${productId.data} FOR NO KEY UPDATE
     `)
     if (!product) throw businessError('محصول پیدا نشد.', 'PRODUCT_NOT_FOUND', 404)
     const { rows: [balance] } = await db.execute(sql`

@@ -1,8 +1,8 @@
 import { ProductSmallImage } from "@/modules/catalog/product-small-image/product-small-image"
 import { CheckoutActionFooter } from '@/modules/checkout/checkout-action-footer'
 import { CheckoutCommit } from '@/modules/checkout/checkout-commit'
-import { ArrowLeftIcon, PencilIcon, TomanIcon } from '@/components/ui/icons'
-import { Button } from '@heroui/react'
+import { ArrowLeftIcon, MapPinIcon, PencilIcon, TomanIcon } from '@/components/ui/icons'
+import { Button, Chip, Label, Radio, RadioGroup } from '@heroui/react'
 import { formatToman, toPersianDigits } from '@/lib/utils/currency'
 import { formatCartons, formatUnit } from '@/lib/utils/unit'
 import { selectionStore } from '@/modules/catalog/selection-store'
@@ -19,13 +19,15 @@ interface SupplyRequestFormProps {
 export function SupplyRequestForm({ productId, presentation, onSuccess, onPurchase }: SupplyRequestFormProps) {
   const {
     online, owner, draft, persisted, productQuery, product, allowed, active, preview, setReview, checking,
-    checkError, setCheckError, exactAvailable, mutation, current, reviewing, quote, valid, confirm,
+    checkError, setCheckError, exactAvailable, mutation, current, reviewing,
+    availableWarehouses, selectedWarehouse, selectedWarehouseName, needsWarehouseSelection,
+    quote, valid, confirm,
   } = useSupplyRequestForm(productId, onSuccess)
 
   if (!Number.isSafeInteger(productId) || productId <= 0) return <p role="alert">شناسهٔ محصول معتبر نیست.</p>
   if (productQuery.isPending) return <p role="status" className="text-sm text-muted">در حال دریافت اطلاعات محصول…</p>
   if (!allowed || !product || productQuery.error) return <p role="alert">دریافت محصول یا ثبت درخواست برای این حساب ممکن نیست. {productQuery.error && <Button variant="ghost" onPress={() => void productQuery.refetch()}>تلاش دوباره</Button>}</p>
-  if (!active || !draft) return <div className="text-sm space-y-3"><p>پیش‌نویس دیگری در جریان است.</p><Button onPress={() => supplyDraftStore.open(productId)}>انتخاب این محصول</Button></div>
+  if (!active || !draft) return <div className="text-sm space-y-3"><p>پیش‌نویس دیگری در جریان است.</p><Button onPress={() => supplyDraftStore.open(productId, product.supplyWarehouses)}>انتخاب این محصول</Button></div>
   const unit = product.productType === 'other' ? formatUnit(product.unit) : 'مترمربع'
   const quantityAdjusted = !!quote && quote.roundedQuantity !== quote.requestedQuantity
   const purchase = async () => {
@@ -38,7 +40,7 @@ export function SupplyRequestForm({ productId, presentation, onSuccess, onPurcha
     }
   }
   const submissionDisabled = !online || !persisted || checking || mutation.isPending
-  const canContinue = valid && !!current?.eligible && !exactAvailable && !checkError
+  const canContinue = valid && !!current?.eligible && !exactAvailable && !checkError && !needsWarehouseSelection
   const submit = async () => {
     const latest = supplyDraftStore.getSnapshot()
     if (latest.owner !== owner || latest.draft?.submissionKey !== draft.submissionKey || (!latest.draft.pending && !reviewing)) throw new Error('اطلاعات درخواست تغییر کرده است؛ دوباره بررسی کنید.')
@@ -48,8 +50,58 @@ export function SupplyRequestForm({ productId, presentation, onSuccess, onPurcha
     <div className={presentation === 'modal' ? 'min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 text-start' : 'space-y-4 text-start'}>
     <section className="bg-muted/4 rounded-2xl p-4 space-y-4" aria-label="محصول انتخاب‌شده">
       <div className="flex gap-3 items-center"><ProductSmallImage src={product.images[0]} thumbnail={product.thumbnailUrl} alt="" className="size-16 rounded-2xl object-cover bg-muted/10" /><div className="min-w-0"><h2 className="text-sm font-bold text-foreground break-words">{product.name}</h2><p className="text-xs text-muted mt-2"><bdi dir="ltr">{product.sku}</bdi>{product.brand && ` · ${product.brand}`}</p></div></div>
+      {!reviewing && availableWarehouses.length <= 1 && selectedWarehouseName && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/8 px-3 py-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-muted">
+            <MapPinIcon size={14} className="shrink-0" aria-hidden="true" />
+            <span>انبار استعلامی</span>
+          </span>
+          <Chip color="default" variant="soft" size="sm">
+            <Chip.Label>{selectedWarehouseName}</Chip.Label>
+          </Chip>
+        </div>
+      )}
+      {!reviewing && online && availableWarehouses.length === 0 && !selectedWarehouseName && preview.isPending && (
+        <p role="status" className="text-xs text-muted">در حال دریافت انبارهای استعلامی…</p>
+      )}
+      {!reviewing && availableWarehouses.length > 1 && (
+        <div className="space-y-2">
+          <RadioGroup
+            name="supply-warehouse"
+            variant="secondary"
+            value={selectedWarehouse ? String(selectedWarehouse.id) : ''}
+            onChange={(value) => {
+              const nextId = Number(value)
+              const matched = availableWarehouses.find(warehouse => warehouse.id === nextId)
+              if (matched) {
+                supplyDraftStore.update({ warehouseId: matched.id, warehouseName: matched.name })
+              }
+            }}
+            isDisabled={draft.pending || checking}
+            className="space-y-2"
+          >
+            <Label className="text-xs font-bold text-foreground">انتخاب انبار استعلامی</Label>
+            <div className="space-y-1.5">
+              {availableWarehouses.map(warehouse => (
+                <Radio key={warehouse.id} value={String(warehouse.id)}>
+                  <Radio.Content className="flex items-center gap-2.5 rounded-xl bg-muted/5 px-3 py-2.5 transition-colors data-[selected=true]:bg-primary/10">
+                    <Radio.Control>
+                      <Radio.Indicator />
+                    </Radio.Control>
+                    <span className="text-sm font-medium text-foreground">{warehouse.name}</span>
+                  </Radio.Content>
+                </Radio>
+              ))}
+            </div>
+          </RadioGroup>
+          {needsWarehouseSelection && (
+            <p className="text-xs text-warning">برای ادامه، انبار استعلامی را انتخاب کنید.</p>
+          )}
+        </div>
+      )}
       {!reviewing && <><div className="space-y-2"><label htmlFor="supply-quantity" className="text-xs font-bold">مقدار درخواستی ({unit})</label><input id="supply-quantity" type="number" inputMode="decimal" min="0.01" max="1000000" step={product.productType === 'other' ? '1' : '0.01'} disabled={draft.pending || checking} value={draft.requestedQuantity || ''} onChange={event => supplyDraftStore.update({ requestedQuantity: Number(event.target.value) })} className="w-full control-height-12 px-3 bg-muted/5 text-sm font-bold outline-primary" /></div><div className="space-y-2"><label htmlFor="supply-notes" className="text-xs font-bold">یادداشت (اختیاری)</label><textarea id="supply-notes" disabled={draft.pending || checking} maxLength={2000} value={draft.notes} onChange={event => supplyDraftStore.update({ notes: event.target.value })} rows={3} className="w-full p-3 rounded-2xl bg-muted/5 text-sm outline-primary" /></div></>}
-      {reviewing && (quantityAdjusted || draft.notes) && <dl className="space-y-3 text-xs">
+      {reviewing && (selectedWarehouseName || quantityAdjusted || draft.notes) && <dl className="space-y-3 text-xs">
+        {selectedWarehouseName && <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted">انبار استعلامی</dt><dd className="font-semibold text-foreground">{selectedWarehouseName}</dd></div>}
         {quantityAdjusted && quote && <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted">مقدار اولیهٔ شما</dt><dd>{toPersianDigits(quote.requestedQuantity)} {unit}</dd></div>}
         {draft.notes && <div className="space-y-2"><dt className="text-muted">یادداشت</dt><dd className="whitespace-pre-wrap break-words">{draft.notes}</dd></div>}
       </dl>}

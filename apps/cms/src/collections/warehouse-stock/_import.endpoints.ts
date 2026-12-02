@@ -11,6 +11,7 @@ import { parseImportCsv } from './_import-csv'
 
 const message = (error: unknown, fallback: string): string => error instanceof Error && (error.constructor === Error || (error instanceof APIError && error.isPublic)) && /[\u0600-\u06ff]/.test(error.message) ? error.message : fallback
 const sign = (req: PayloadRequest, text: string) => createHmac('sha256', req.payload.secret).update(text).digest('hex')
+const productDisplayName = (product: { name: string; fullName?: string | null }): string => product.fullName || product.name
 
 export async function previewStockImport(req: PayloadRequest, readInput: () => unknown | Promise<unknown>) {
   if (!await manageWarehouses({ req })) return Response.json({ error: 'دسترسی مجاز نیست.' }, { status: 403 })
@@ -41,12 +42,12 @@ export async function getStockImportPreview(req: PayloadRequest, inputData: unkn
     const product = bySku.get(record.sku)
     if (!product) { parsed.errors.push({ rowNumber: record.rowNumber, sku: record.sku, message: 'کد کالا در سایت یافت نشد.' }); continue }
     const balance = byProduct.get(product.id)
-    rows.push({ ...record, productId: product.id, productUpdatedAt: product.updatedAt, name: product.name, revision: balance?.revision ?? null, previousInventory: balance?.inventorySqm ?? null, previousPrice: product.basePricePerSqm ?? null })
+    rows.push({ ...record, productId: product.id, productUpdatedAt: product.updatedAt, name: productDisplayName(product), revision: balance?.revision ?? null, previousInventory: balance?.inventorySqm ?? null, previousPrice: product.basePricePerSqm ?? null })
   }
   if (input.zeroMissing && input.mode !== 'price') {
     const db = await getReadDb(req)
     const candidates = await db.execute(sql`
-      SELECT ws.product_id, ws.inventory_sqm, ws.revision, p.sku, p.name, p.updated_at
+      SELECT ws.product_id, ws.inventory_sqm, ws.revision, p.sku, COALESCE(NULLIF(p.full_name, ''), p.name) AS name, p.updated_at
       FROM warehouse_stock ws JOIN products p ON p.id = ws.product_id
       WHERE ws.warehouse_id = ${input.warehouseId} AND ws.inventory_sqm > 0
     `)

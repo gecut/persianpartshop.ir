@@ -319,6 +319,7 @@ export const activityFeedEndpoint: Endpoint = {
           estimatedTotal: Number(doc.estimatedTotal) || 0,
           productName: doc.productName,
           productImage: doc.productImage ?? null,
+          warehouseName: doc.warehouseName ?? null,
           requestedQuantity: Number(doc.requestedQuantity),
           roundedQuantity: Number(doc.roundedQuantity),
           unit: doc.unit,

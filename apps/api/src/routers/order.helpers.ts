@@ -91,6 +91,36 @@ export async function findAndAuthorizeOrder(
   return orderDoc
 }
 
+const CANCELLED_ORDER_STATUSES = new Set([
+  'cancel',
+  'cancelled',
+  'cancelled_by_customer',
+  'cancelled_by_admin',
+])
+
+/**
+ * Checks whether an order status represents any cancelled state.
+ */
+export function isOrderCancelled(status: unknown): boolean {
+  return typeof status === 'string' && CANCELLED_ORDER_STATUSES.has(status)
+}
+
+/**
+ * Sanitizes an order number into a safe Content-Disposition PDF filename segment,
+ * restricting characters to [A-Za-z0-9._-] to prevent header injection.
+ */
+export function sanitizeProformaFilename(
+  orderNumber: unknown,
+  fallbackId: string | number
+): string {
+  const raw = String(orderNumber ?? fallbackId ?? 'order').trim()
+  const sanitized = raw.replace(/[^A-Za-z0-9._-]/g, '')
+  const fallbackRaw = String(fallbackId ?? 'order').replace(/[^A-Za-z0-9._-]/g, '')
+  const fallback = /[A-Za-z0-9]/.test(fallbackRaw) ? fallbackRaw : 'order'
+  const safeOrderNumber = /[A-Za-z0-9]/.test(sanitized) ? sanitized : fallback
+  return `proforma-${safeOrderNumber}.pdf`
+}
+
 /**
  * Single Source of Truth (SSOT) packaging & pricing conversion engine:
  * Shares identical mathematics between `submit` and `validateCart`.
@@ -163,10 +193,12 @@ export async function calculateOrderItemPricing(
     }
   }
 
+  const productDisplayName = (product.fullName ?? '').trim() || product.name || ''
+
   if (product.isActive === false) {
     return {
       productId,
-      productName: product.name || '',
+      productName: productDisplayName,
       sku: product.sku || '',
       requestedArea,
       sqmPerCarton: Number(product.sqmPerCarton) || 0,
@@ -176,7 +208,7 @@ export async function calculateOrderItemPricing(
       totalPrice: 0,
       isActive: false,
       hasIssues: true,
-      issueReason: `محصول «${product.name}» غیرفعال شده و امکان سفارش آن وجود ندارد.`,
+      issueReason: `محصول «${productDisplayName}» غیرفعال شده و امکان سفارش آن وجود ندارد.`,
     }
   }
 
@@ -190,7 +222,7 @@ export async function calculateOrderItemPricing(
 
   return {
     productId,
-    productName: product.name || '',
+    productName: productDisplayName,
     sku: product.sku || '',
     requestedArea,
     sqmPerCarton,

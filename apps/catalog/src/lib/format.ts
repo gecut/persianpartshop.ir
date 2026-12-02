@@ -1,4 +1,11 @@
-import { PRODUCT_GRADE_OPTIONS } from '@persianpart/contract'
+import {
+  glazeLabel,
+  normalizeProductColor,
+  PRODUCT_COLOR_OPTIONS,
+  PRODUCT_GLAZE_OPTIONS,
+  PRODUCT_GRADE_OPTIONS,
+} from '@persianpart/contract'
+import { normalizeCatalogSearch } from '@persianpart/contract/public-catalog'
 
 // Persian digits and currency formatting utilities
 
@@ -70,4 +77,97 @@ export function formatGrade(value: string | null | undefined) {
     value ??
     ''
   )
+}
+
+export function formatProductName(product: {
+  name: string
+  fullName?: string | null
+}): string {
+  const fullName = product.fullName?.trim()
+  return fullName && fullName.length > 0 ? fullName : product.name
+}
+
+export function formatGlaze(value: string | null | undefined): string {
+  const trimmed = value?.trim()
+  if (!trimmed) return ''
+  return glazeLabel(trimmed) || trimmed
+}
+
+export function formatColor(value: string | null | undefined): string {
+  const normalized = normalizeProductColor(value)
+  if (!normalized) return ''
+  return (
+    PRODUCT_COLOR_OPTIONS.find((option) => option.value === normalized)
+      ?.label ?? normalized
+  )
+}
+
+export function formatThicknessMm(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value) || value <= 0) return ''
+  const rounded = Math.round(value * 100) / 100
+  return `${toPersianDigits(rounded)} میلی\u200Cمتر`
+}
+
+export function sortGlazeValues(values: readonly string[]): string[] {
+  const rank = (glaze: string) => {
+    const index = PRODUCT_GLAZE_OPTIONS.findIndex(
+      (option) => option.value === glaze,
+    )
+    return index < 0 ? Number.POSITIVE_INFINITY : index
+  }
+  return [...values].sort(
+    (a, b) => rank(a) - rank(b) || formatGlaze(a).localeCompare(formatGlaze(b), 'fa'),
+  )
+}
+
+function normalizeDimensionText(value: string): string {
+  return normalizeCatalogSearch(value).replace(/\s*[x×*✕✖]\s*/gi, '×')
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+export function hasDimensionInName(
+  title: string,
+  dimensionName?: string | null,
+  width?: number | null,
+  height?: number | null,
+): boolean {
+  const normalizedTitle = normalizeDimensionText(title)
+  if (!normalizedTitle) return false
+
+  const candidates = new Set<string>()
+  if (dimensionName?.trim()) {
+    candidates.add(normalizeDimensionText(dimensionName))
+  }
+  if (
+    width != null &&
+    height != null &&
+    Number.isFinite(width) &&
+    Number.isFinite(height) &&
+    width > 0 &&
+    height > 0
+  ) {
+    candidates.add(normalizeDimensionText(`${width}×${height}`))
+    candidates.add(normalizeDimensionText(`${height}×${width}`))
+  }
+
+  for (const candidate of candidates) {
+    if (!candidate) continue
+    const pattern = new RegExp(`(^|\\D)${escapeRegExp(candidate)}(\\D|$)`)
+    if (pattern.test(normalizedTitle)) return true
+  }
+  return false
+}
+
+export function hasColorInName(
+  title: string,
+  color?: string | null,
+): boolean {
+  const normalizedColor = normalizeCatalogSearch(formatColor(color))
+  if (!normalizedColor) return false
+  const normalizedTitle = normalizeCatalogSearch(title)
+  if (!normalizedTitle) return false
+  return normalizedTitle.includes(normalizedColor)
 }

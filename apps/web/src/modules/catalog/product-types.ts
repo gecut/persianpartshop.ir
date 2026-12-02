@@ -3,10 +3,14 @@ import type { GalleryMediaDetails } from "@/lib/media-url"
 import type {
   Product as ContractProduct,
   CatalogProduct,
+  CatalogProductDetail,
+  ProductGlaze,
   Category,
   Brand,
   AvailabilityBadge,
 } from '@persianpart/contract'
+
+export type SupplyWarehouse = NonNullable<CatalogProductDetail['supplyWarehouses']>[number]
 
 export interface ProductDimensions {
   width: number
@@ -19,12 +23,15 @@ export interface Product {
   id: string
   slug: string
   name: string
+  baseName?: string | null
+  fullName?: string | null
   sku: string
   productType?: ProductType
   dimensions: ProductDimensions
   dimension: string
   brand: string
   color: string
+  glaze?: ProductGlaze | null
   grade?: string
   category: string
   categoryId?: string | number | null
@@ -44,10 +51,12 @@ export interface Product {
   sqmPerCarton: number
   cartonsPerPallet?: number | null
   hasSupplySource?: boolean
+  supplyWarehouses: SupplyWarehouse[]
   areaPerCarton: number
   piecesPerCarton: number
   tilesPerCarton: number
   cartonWeightKg: number
+  thicknessMm?: number | null
   inventorySqm: number
   stockCartons: number
   inStock: boolean
@@ -69,6 +78,7 @@ export interface Product {
 export type {
   ContractProduct,
   CatalogProduct,
+  ProductGlaze,
   Category,
   Brand,
   AvailabilityBadge,
