@@ -21,6 +21,7 @@ import * as qrCodes from './20261125_120000_qr_codes';
 import * as tileSpecsAndComputedName from './20261130_120000_tile_specs_and_computed_name';
 import * as fullNameThickness from './20261209_120000_full_name_thickness';
 import * as glazePolishPunch from './20261210_120000_glaze_polish_punch';
+import * as glazeTransRestore from './20261211_120000_glaze_trans_restore';
 
 export const migrations = [
   {
@@ -54,4 +55,5 @@ export const migrations = [
   { up: tileSpecsAndComputedName.up, down: tileSpecsAndComputedName.down, name: '20261130_120000_tile_specs_and_computed_name' },
   { up: fullNameThickness.up, down: fullNameThickness.down, name: '20261209_120000_full_name_thickness' },
   { up: glazePolishPunch.up, down: glazePolishPunch.down, name: '20261210_120000_glaze_polish_punch' },
+  { up: glazeTransRestore.up, down: glazeTransRestore.down, name: '20261211_120000_glaze_trans_restore' },
 ];

@@ -265,6 +265,8 @@ export interface Product {
         | 'matte_punch_porcelain'
         | 'polish'
         | 'polish_punch'
+        | 'trans'
+        | 'trans_punch'
         | 'semi_polish'
         | 'super_polish'
         | 'nano_polish'

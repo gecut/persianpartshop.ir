@@ -238,7 +238,7 @@ test('guards against emptying name when name === color, glaze, or thickness toke
   assert.equal(onlyThickness.thicknessMm, null)
 })
 
-test('matches longest-first glazes across all 12 standard options', () => {
+test('matches longest-first glazes across all 14 standard options', () => {
   const cases: Array<{ suffix: string; expected: string }> = [
     { suffix: 'مات پانچ پرسلان', expected: 'matte_punch_porcelain' },
     { suffix: 'مات پرسلان', expected: 'matte_porcelain' },
@@ -249,6 +249,8 @@ test('matches longest-first glazes across all 12 standard options', () => {
     { suffix: 'مات', expected: 'matte' },
     { suffix: 'پولیش پانچ', expected: 'polish_punch' },
     { suffix: 'پولیش', expected: 'polish' },
+    { suffix: 'ترانس پانچ', expected: 'trans_punch' },
+    { suffix: 'ترانس', expected: 'trans' },
     { suffix: 'ابریشمی', expected: 'silky' },
     { suffix: 'چرمی', expected: 'leather' },
     { suffix: 'براق', expected: 'glossy' },
@@ -273,17 +275,6 @@ test('matches longest-first glazes across all 12 standard options', () => {
   })
   assert.equal(zwnjSemiPolish.glaze, 'semi_polish')
   assert.equal(zwnjSemiPolish.name, 'سرامیک')
-})
-
-test('maps the legacy factory word ترانس onto the polish glazes', () => {
-  for (const [idx, item] of [
-    { suffix: 'ترانس', expected: 'polish' },
-    { suffix: 'ترانس پانچ', expected: 'polish_punch' },
-  ].entries()) {
-    const res = normalizeExistingProductRow({ id: 160 + idx, name: `طرح تست ${item.suffix}`, productType: 'tile' })
-    assert.equal(res.glaze, item.expected, `Expected ${item.suffix} -> ${item.expected}`)
-    assert.equal(res.name, 'طرح تست')
-  }
 })
 
 test('supports snake_case Postgres row columns and is idempotent on re-run', () => {

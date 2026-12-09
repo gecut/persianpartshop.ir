@@ -22,7 +22,7 @@ function toSqlEnumList(values: readonly string[]): string {
 }
 
 /** Postgres cannot drop enum values, so the type is rebuilt and the column re-cast onto it. */
-async function rebuildGlazeEnum(db: MigrateUpArgs['db'], values: readonly string[]): Promise<void> {
+export async function rebuildGlazeEnum(db: MigrateUpArgs['db'], values: readonly string[]): Promise<void> {
   await db.execute(sql.raw(`
     ALTER TYPE "public"."enum_products_glaze" RENAME TO "enum_products_glaze_old";
     CREATE TYPE "public"."enum_products_glaze" AS ENUM(${toSqlEnumList(values)});
@@ -45,7 +45,7 @@ type ProductNameRow = {
 }
 
 /** Full names embed the glaze label, so every product whose glaze moved needs a fresh name. */
-async function recomputeFullNames(db: MigrateUpArgs['db'], ids: readonly number[]): Promise<void> {
+export async function recomputeFullNames(db: MigrateUpArgs['db'], ids: readonly number[]): Promise<void> {
   if (ids.length === 0) return
   const { rows } = await db.execute<ProductNameRow>(sql`
     SELECT p.id, p.name, p.product_type, p.color, p.glaze, p.thickness_mm, p.full_name, d.name AS dimension_name

@@ -253,9 +253,9 @@ test('QrTokenSchema trims, uppercases and rejects ambiguous symbols', () => {
   assert.equal(QrTokenSchema.safeParse('A'.repeat(65)).success, false) // > 64 chars
 })
 
-test('PRODUCT_GLAZE_OPTIONS and glazeLabel cover all 12 standard glazes', () => {
-  assert.equal(PRODUCT_GLAZE_OPTIONS.length, 12)
-  assert.equal(PRODUCT_GLAZE_VALUES.length, 12)
+test('PRODUCT_GLAZE_OPTIONS and glazeLabel cover all 14 standard glazes', () => {
+  assert.equal(PRODUCT_GLAZE_OPTIONS.length, 14)
+  assert.equal(PRODUCT_GLAZE_VALUES.length, 14)
   assert.deepEqual(
     PRODUCT_GLAZE_OPTIONS.map((option) => option.value),
     [...PRODUCT_GLAZE_VALUES],
