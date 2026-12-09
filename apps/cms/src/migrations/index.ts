@@ -19,6 +19,7 @@ import * as productStockOwnership from './20261114_120000_product_stock_ownershi
 import * as customerOtpOwnership from './20261114_130000_customer_otp_ownership';
 import * as qrCodes from './20261125_120000_qr_codes';
 import * as tileSpecsAndComputedName from './20261130_120000_tile_specs_and_computed_name';
+import * as fullNameThickness from './20261209_120000_full_name_thickness';
 
 export const migrations = [
   {
@@ -50,4 +51,5 @@ export const migrations = [
   { up: mediaBlurCssColumnName.up, down: mediaBlurCssColumnName.down, name: '20261124_130000_media_blur_css_column_name' },
   { up: qrCodes.up, down: qrCodes.down, name: '20261125_120000_qr_codes' },
   { up: tileSpecsAndComputedName.up, down: tileSpecsAndComputedName.down, name: '20261130_120000_tile_specs_and_computed_name' },
+  { up: fullNameThickness.up, down: fullNameThickness.down, name: '20261209_120000_full_name_thickness' },
 ];

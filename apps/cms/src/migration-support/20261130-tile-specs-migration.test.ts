@@ -48,12 +48,11 @@ function createMockDb(
   return { db, executed }
 }
 
-test('migration is registered in migrations/index.ts as the latest migration', () => {
+test('migration is registered in migrations/index.ts', () => {
   const entry = migrations.find((m) => m.name === '20261130_120000_tile_specs_and_computed_name')
   assert.ok(entry, 'Expected migration to be registered in migrations/index.ts')
   assert.equal(entry.up, up)
   assert.equal(entry.down, down)
-  assert.equal(migrations[migrations.length - 1]?.name, '20261130_120000_tile_specs_and_computed_name')
 })
 
 test('Payload filesystem discovery finds only registered migration modules', async () => {

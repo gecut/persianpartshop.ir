@@ -129,7 +129,7 @@ test('recalculates full_name for connected tile products inside the req transact
 
   assert.match(
     executed[0]!.text,
-    /^SELECT id, name, product_type, color, glaze FROM products WHERE dimension_id = \$1 ORDER BY id ASC FOR UPDATE$/,
+    /^SELECT id, name, product_type, color, glaze, thickness_mm FROM products WHERE dimension_id = \$1 ORDER BY id ASC FOR UPDATE$/,
   )
   assert.deepEqual(executed[0]!.params, [5])
 

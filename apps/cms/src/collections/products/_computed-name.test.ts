@@ -109,6 +109,10 @@ test('computeProductFullNameFromDoc formats tile and other docs consistently', (
     'کلکته سفید پولیش ۸۰×۸۰',
   )
   assert.equal(
+    computeProductFullNameFromDoc({ productType: 'tile', name: 'بنتون', color: 'کرم روشن', glaze: 'matte', thicknessMm: '15' }, '۶۰×۶۰'),
+    'بنتون کرم روشن مات ۶۰×۶۰ ۱۵ میلی‌متر',
+  )
+  assert.equal(
     computeProductFullNameFromDoc(
       {
         productType: 'other',

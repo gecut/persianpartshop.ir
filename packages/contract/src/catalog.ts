@@ -121,12 +121,24 @@ export function normalizeProductColor(value: string | null | undefined): string 
   return normalized.length > 0 ? normalized : null
 }
 
+const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
+
+/** Thickness label shared by the computed name and product cards, e.g. `۱۵ میلی‌متر`; empty when unset. */
+export function formatThicknessMm(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value) || value <= 0) return ''
+  const digits = String(Math.round(value * 100) / 100)
+    .replace(/\d/g, (digit) => PERSIAN_DIGITS.charAt(Number(digit)))
+    .replace('.', '٫')
+  return `${digits} میلی‌متر`
+}
+
 export function computeProductFullName(input: {
   productType?: 'tile' | 'other' | null
   name: string
   color?: string | null
   glaze?: string | null
   dimensionName?: string | null
+  thicknessMm?: number | null
 }): string {
   if (input.productType === 'other') {
     return input.name.trim()
@@ -137,11 +149,23 @@ export function computeProductFullName(input: {
     normalizeProductColor(input.color),
     glazeLabel(input.glaze),
     input.dimensionName,
+    formatThicknessMm(input.thicknessMm),
   ]
     .map((part) => part?.replace(/\s+/g, ' ').trim() ?? '')
     .filter((part) => part.length > 0)
 
   return parts.join(' ').replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Product card title: the computed full name without its thickness suffix.
+ * Grade is never part of the full name; thickness is only its trailing part.
+ */
+export function productCardName(fullName: string, thicknessMm: number | null | undefined): string {
+  const name = fullName.trim()
+  const suffix = formatThicknessMm(thicknessMm)
+  if (!suffix || !name.endsWith(suffix)) return name
+  return name.slice(0, -suffix.length).trim() || name
 }
 
 export interface FamilyOrderKey {

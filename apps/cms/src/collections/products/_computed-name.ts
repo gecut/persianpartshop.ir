@@ -83,12 +83,17 @@ export function computeProductFullNameFromDoc(
         ? doc.dimension.name
         : null
 
+  const rawThickness = typeof doc.thicknessMm === 'string' ? Number(doc.thicknessMm) : doc.thicknessMm
+  const thicknessMm =
+    typeof rawThickness === 'number' && Number.isFinite(rawThickness) && rawThickness > 0 ? rawThickness : null
+
   return computeProductFullName({
     productType,
     name,
     color,
     glaze,
     dimensionName: resolvedDimensionName,
+    thicknessMm,
   })
 }
 

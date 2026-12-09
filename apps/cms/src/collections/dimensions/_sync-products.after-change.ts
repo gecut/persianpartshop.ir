@@ -14,7 +14,7 @@ export const syncProductDimensions: CollectionAfterChangeHook = async ({ doc, re
   const db = await getTransactionDb(req)
   // Same dimension -> product lock order as product writes; no recursive product hooks.
   const connected = await db.execute(sql`
-    SELECT id, name, product_type, color, glaze
+    SELECT id, name, product_type, color, glaze, thickness_mm
     FROM products
     WHERE dimension_id = ${doc.id}
     ORDER BY id ASC
@@ -31,6 +31,7 @@ export const syncProductDimensions: CollectionAfterChangeHook = async ({ doc, re
         name: row.name,
         color: row.color,
         glaze: row.glaze,
+        thicknessMm: row.thickness_mm,
       },
       dimensionName,
     )

@@ -82,7 +82,7 @@ test('beforeValidate normalizes color and validates/normalizes thicknessMm', asy
 
   assert.equal(data.color, 'قهوه ای تیره')
   assert.equal(data.thicknessMm, 8.5)
-  assert.equal(data.fullName, 'پرشیا قهوه ای تیره مات پرسلان')
+  assert.equal(data.fullName, 'پرشیا قهوه ای تیره مات پرسلان ۸٫۵ میلی‌متر')
 
   for (const invalidThickness of [0, -1, 200.01, 8.125, Infinity, 'abc']) {
     await assert.rejects(

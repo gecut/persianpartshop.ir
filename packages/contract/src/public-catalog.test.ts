@@ -29,6 +29,8 @@ import {
   QrTokenSchema,
   UpdateProductInputSchema,
   computeProductFullName,
+  formatThicknessMm,
+  productCardName,
   glazeLabel,
   normalizeProductColor,
 } from './catalog'
@@ -325,6 +327,28 @@ test('computeProductFullName formats tile (full and partial) and other products 
       dimensionName: '60×120',
     }),
     'چسب پودری پرسلان',
+  )
+})
+
+test('computeProductFullName appends thickness last and productCardName strips only it', () => {
+  const fullName = computeProductFullName({
+    productType: 'tile',
+    name: 'بنتون',
+    color: 'کرم روشن',
+    glaze: 'matte',
+    dimensionName: '۶۰×۶۰',
+    thicknessMm: 15,
+  })
+  assert.equal(fullName, 'بنتون کرم روشن مات ۶۰×۶۰ ۱۵ میلی‌متر')
+  assert.equal(productCardName(fullName, 15), 'بنتون کرم روشن مات ۶۰×۶۰')
+  assert.equal(productCardName('بنتون کرم روشن مات ۶۰×۶۰', null), 'بنتون کرم روشن مات ۶۰×۶۰')
+  assert.equal(productCardName('بنتون کرم روشن مات ۶۰×۶۰', 15), 'بنتون کرم روشن مات ۶۰×۶۰')
+  assert.equal(formatThicknessMm(8.5), '۸٫۵ میلی‌متر')
+  assert.equal(formatThicknessMm(null), '')
+  assert.equal(formatThicknessMm(0), '')
+  assert.equal(
+    computeProductFullName({ productType: 'other', name: 'چسب', thicknessMm: 15 }),
+    'چسب',
   )
 })
 
