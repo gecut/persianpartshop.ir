@@ -4,6 +4,8 @@ import {
   calculateBasePricePerCarton,
   calculateStockCartons,
   calculateSupplyEstimate,
+  getSalesFactor,
+  roundToThreeDecimals,
   roundToTwoDecimals,
 } from './_inventory-math'
 
@@ -47,4 +49,17 @@ test('calculateBasePricePerCarton rounds to nearest integer Toman', () => {
   assert.equal(calculateBasePricePerCarton(500000, 1.44), 720000)
   assert.equal(calculateBasePricePerCarton(0, 1.44), 0)
   assert.equal(calculateBasePricePerCarton(500000, 0), 0)
+})
+
+test('three-decimal carton factors size supply estimates and keep quantities in hundredths', () => {
+  // 7 skirting pieces of 13×120 make 1.092 m²: 10 m² needs 10 cartons, delivered as 10.92 m².
+  assert.deepEqual(calculateSupplyEstimate({ requestedQuantity: 10, salesFactor: 1.092, basePrice: 1000, markupPercent: 0 }), {
+    packageCount: 10, roundedQuantity: 10.92, estimatedUnitPrice: 1000, estimatedTotal: 10920,
+  })
+  // 3 × 1.092 = 3.276 m² rounds to 3.28 m², matching the order deliverable-area rounding.
+  assert.equal(calculateSupplyEstimate({ requestedQuantity: 3, salesFactor: 1.092, basePrice: 1000, markupPercent: 0 }).roundedQuantity, 3.28)
+  assert.throws(() => calculateSupplyEstimate({ requestedQuantity: 1, salesFactor: 1.0925, basePrice: 1000, markupPercent: 0 }))
+  assert.equal(getSalesFactor({ productType: 'tile', sqmPerCarton: 1.092 }), 1.092)
+  assert.equal(roundToThreeDecimals(1.0924), 1.092)
+  assert.equal(calculateStockCartons(3.28, 1.092), 3)
 })

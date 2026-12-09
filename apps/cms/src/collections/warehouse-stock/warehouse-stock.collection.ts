@@ -35,7 +35,7 @@ export const WarehouseStock: CollectionConfig = {
             const product = await req.payload.findByID({ collection: 'products', id, depth: 0, req })
             return product.productType === 'other'
               ? Number(siblingData.inventorySqm)
-              : Math.floor(Math.round(Number(siblingData.inventorySqm) * 100) / Math.round(getSalesFactor(product) * 100))
+              : Math.floor(Math.round(Number(siblingData.inventorySqm) * 1000) / Math.round(getSalesFactor(product) * 1000))
           },
         ],
       },

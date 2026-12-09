@@ -120,7 +120,7 @@ export function catalogQuerySQL(options: CatalogQuery) {
       SELECT p.*, CASE WHEN raw_price IS NULL THEN NULL ELSE CASE WHEN ${step}::numeric * ROUND(raw_price/${step}::numeric) > 0
         THEN ${step}::numeric * ROUND(raw_price/${step}::numeric) ELSE GREATEST(1, ROUND(raw_price)) END END AS catalog_price,
         CASE WHEN (p.product_type='other' AND p.unit IS NOT NULL AND catalog_quantity >= 1)
-          OR (p.product_type='tile' AND p.sqm_per_carton > 0 AND ROUND(p.sqm_per_carton*100) > 0 AND catalog_quantity >= ROUND(p.sqm_per_carton*100)/100)
+          OR (p.product_type='tile' AND p.sqm_per_carton > 0 AND catalog_quantity >= p.sqm_per_carton)
           THEN 'available' WHEN catalog_inquiry THEN 'inquiry' ELSE 'out_of_stock' END AS catalog_status
       FROM priced p
     ), matching AS (

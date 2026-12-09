@@ -11,7 +11,7 @@ import {
   normalizeThicknessMm,
   setCachedDimensionName,
 } from './_computed-name'
-import { calculateStockCartons, roundToTwoDecimals } from './_inventory-math'
+import { calculateStockCartons, roundToThreeDecimals, roundToTwoDecimals } from './_inventory-math'
 
 function skuSlug(sku: unknown): string {
   const raw = String(sku ?? '').trim()
@@ -37,10 +37,10 @@ export const syncSlugAndDimensions: CollectionBeforeValidateHook = async ({ data
     const pieces = effective.piecesPerCarton === undefined ? 4 : effective.piecesPerCarton
     if (pieces == null || pieces === '' || !Number.isSafeInteger(Number(pieces)) || Number(pieces) < 1) fieldError('piecesPerCarton', 'تعداد در هر کارتن باید عدد صحیح مثبت باشد.')
     const factor = Number(effective.sqmPerCarton)
-    if (effective.sqmPerCarton == null || effective.sqmPerCarton === '' || !Number.isFinite(factor) || factor < 0.01 || !Number.isSafeInteger(Math.round(factor * 100)) || Math.abs(factor * 100 - Math.round(factor * 100)) > 1e-7) {
-      fieldError('sqmPerCarton', 'متراژ هر کارتن باید حداقل ۰٫۰۱ و دارای حداکثر دو رقم اعشار باشد.')
+    if (effective.sqmPerCarton == null || effective.sqmPerCarton === '' || !Number.isFinite(factor) || factor < 0.01 || !Number.isSafeInteger(Math.round(factor * 1000)) || Math.abs(factor * 1000 - Math.round(factor * 1000)) > 1e-7) {
+      fieldError('sqmPerCarton', 'متراژ هر کارتن باید حداقل ۰٫۰۱ و دارای حداکثر سه رقم اعشار باشد.')
     }
-    if (data.sqmPerCarton !== undefined) data.sqmPerCarton = roundToTwoDecimals(factor)
+    if (data.sqmPerCarton !== undefined) data.sqmPerCarton = roundToThreeDecimals(factor)
   }
   if (data.approxCoverage != null) data.approxCoverage = String(data.approxCoverage).trim()
   if (data.inventorySqm !== undefined && data.inventorySqm !== null) {

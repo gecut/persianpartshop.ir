@@ -24,9 +24,14 @@ function createTxReq(
 }
 
 test('invalid carton factors are field errors; they are never rounded into zero', async () => {
-  for (const sqmPerCarton of [0, null, 0.001, 1.234, -1, Infinity]) {
+  for (const sqmPerCarton of [0, null, 0.001, 1.2345, -1, Infinity]) {
     await assert.rejects(syncSlugAndDimensions({ data: { sku: 'X', productType: 'tile', sqmPerCarton }, operation: 'create', req: {} } as unknown as Parameters<typeof syncSlugAndDimensions>[0]), error => error instanceof ValidationError && error.data.errors[0]?.path === 'sqmPerCarton')
   }
+})
+
+test('three-decimal carton factors are accepted as-is', async () => {
+  const data = await syncSlugAndDimensions({ data: { sku: 'X', productType: 'tile', sqmPerCarton: 1.092 }, operation: 'create', req: {} } as unknown as Parameters<typeof syncSlugAndDimensions>[0])
+  assert.equal(data.sqmPerCarton, 1.092)
 })
 
 test('beforeValidate clears tile fields when productType is other without querying dimensions', async () => {

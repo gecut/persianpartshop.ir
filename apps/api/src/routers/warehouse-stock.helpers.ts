@@ -88,11 +88,11 @@ export async function attachWarehouseStock(products: Product[]) {
     const stockCartons =
       product.productType === 'other'
         ? inventorySqm
-        : Math.floor(Math.round(inventorySqm * 100) / Math.round(getSalesFactor(product) * 100))
+        : Math.floor(Math.round(inventorySqm * 1000) / Math.round(getSalesFactor(product) * 1000))
     const matchesInStockFilter =
       inventorySqm > 0 &&
       (product.productType === 'other' ||
-        (product.sqmPerCarton != null && inventorySqm >= Math.round(product.sqmPerCarton * 100) / 100))
+        (product.sqmPerCarton != null && inventorySqm >= product.sqmPerCarton))
     const warehouseMap = supplyWarehousesByProduct.get(product.id)
     const supplyWarehouses = warehouseMap
       ? [...warehouseMap.values()].sort((a, b) => a.id - b.id)
