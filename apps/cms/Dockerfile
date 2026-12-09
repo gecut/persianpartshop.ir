@@ -15,6 +15,7 @@ WORKDIR /app
 
 # Copy monorepo configuration files and package manifests
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc* ./
+COPY patches ./patches
 COPY packages/contract/package.json ./packages/contract/
 COPY apps/cms/package.json ./apps/cms/
 

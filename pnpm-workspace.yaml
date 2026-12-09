@@ -7,3 +7,5 @@ allowBuilds:
   sharp: true
   "@swc/core": true
   unrs-resolver: true
+patchedDependencies:
+  '@payloadcms/plugin-mcp@3.90.2': patches/@payloadcms__plugin-mcp@3.90.2.patch

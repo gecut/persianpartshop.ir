@@ -1,0 +1,59 @@
+diff --git a/dist/mcp/getMcpHandler.js b/dist/mcp/getMcpHandler.js
+index b65d11e2b50cf7ae35eb87d97caf55f2f881cd40..7bbf88b218b3796cb03ca838c8fe26f8010a75be 100644
+--- a/dist/mcp/getMcpHandler.js
++++ b/dist/mcp/getMcpHandler.js
+@@ -31,11 +31,28 @@ import { updateConfigTool } from './tools/config/update.js';
+ import { createJobTool } from './tools/job/create.js';
+ import { runJobTool } from './tools/job/run.js';
+ import { updateJobTool } from './tools/job/update.js';
++// The JSON schema depends only on the config and locale, both fixed for the process
++// lifetime; rebuilding it on every MCP request dominated request latency.
++const configSchemaCache = new WeakMap();
++const getConfigSchema = (payload, i18n)=>{
++    let byLanguage = configSchemaCache.get(payload.config);
++    if (!byLanguage) {
++        byLanguage = new Map();
++        configSchemaCache.set(payload.config, byLanguage);
++    }
++    const language = i18n?.language ?? '';
++    let schema = byLanguage.get(language);
++    if (!schema) {
++        schema = configToJSONSchema(payload.config, payload.db.defaultIDType, i18n, {
++            forceInlineBlocks: true
++        });
++        byLanguage.set(language, schema);
++    }
++    return schema;
++};
+ export const getMcpHandler = (pluginOptions, mcpAccessSettings, req)=>{
+     const { payload } = req;
+-    const configSchema = configToJSONSchema(payload.config, payload.db.defaultIDType, req.i18n, {
+-        forceInlineBlocks: true
+-    });
++    const configSchema = getConfigSchema(payload, req.i18n);
+     // Handler wrapper that injects req before the _extra argument
+     const wrapHandler = (handler)=>{
+         return async (...args)=>{
+diff --git a/dist/utils/schemaConversion/convertCollectionSchemaToZod.js b/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
+index 504c0a041cacdefe438ceae9e2c59c6d3da5300f..50658fc7d9d1f4209bfc22f642e3b2e3687fe0e8 100644
+--- a/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
++++ b/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
+@@ -4,7 +4,18 @@ import { z } from 'zod';
+ import { sanitizeJsonSchema } from './sanitizeJsonSchema.js';
+ import { simplifyRelationshipFields } from './simplifyRelationshipFields.js';
+ import { transformPointFieldsForMCP } from './transformPointFields.js';
++// Conversion transpiles TypeScript and evaluates code, which costs tens of milliseconds
++// per collection. MCP rebuilds every tool on each request, so cache by schema content.
++const zodSchemaCache = new Map();
+ export const convertCollectionSchemaToZod = (schema)=>{
++    const cacheKey = JSON.stringify(schema);
++    const cached = zodSchemaCache.get(cacheKey);
++    if (cached) return cached;
++    const result = convertCollectionSchemaToZodUncached(schema);
++    zodSchemaCache.set(cacheKey, result);
++    return result;
++};
++const convertCollectionSchemaToZodUncached = (schema)=>{
+     try {
+         // Clone to avoid mutating the original schema (used elsewhere for tool listing)
+         const schemaClone = JSON.parse(JSON.stringify(schema));
