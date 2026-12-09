@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import TomanIcon from "@/components/ui/icons"
 import { formatGrade, formatUnit } from "@/modules/catalog/product-store"
 import { ProductThumbnail } from './_product-thumbnail'
+import { formatThicknessMm, productCardName } from "@persianpart/contract"
 
 interface SelectableProductCardProps {
   mode?: "select";
@@ -64,13 +65,15 @@ export const ProductCard = React.memo(function ProductCard(props: ProductCardPro
   const chipText = isViewMode ? "text-[11px]" : "text-xs";
 
   const imgSrc = product.images[0] || "/assets/images/placeholder.svg";
+  const cardName = productCardName(product.name, product.thicknessMm);
+  const thicknessLabel = formatThicknessMm(product.thicknessMm);
 
   return (
     <div
       role="button"
       tabIndex={0}
       aria-pressed={isViewMode ? undefined : effectiveSelected}
-      aria-label={isViewMode ? `مشاهدهٔ ${product.name}` : undefined}
+      aria-label={isViewMode ? `مشاهدهٔ ${cardName}` : undefined}
       onClick={handleCardClick}
       onKeyDown={(e) => {
         if (e.key === " " || e.key === "Enter") {
@@ -92,7 +95,7 @@ export const ProductCard = React.memo(function ProductCard(props: ProductCardPro
           src={imgSrc}
           thumbnail={product.thumbnailUrl}
           blurCSS={product.blurCSS}
-          alt={product.name}
+          alt={cardName}
           onOpenBottomSheet={() => onOpenBottomSheet?.(product)}
           isCompact={isViewMode}
         />
@@ -103,7 +106,7 @@ export const ProductCard = React.memo(function ProductCard(props: ProductCardPro
               {product.brand}
             </span>
             <h3 className="text-xs min-[390px]:text-xs sm:text-sm font-medium text-foreground leading-[1.35] mt-0.5 wrap-break-word">
-              {product.name}
+              {cardName}
             </h3>
           </div>
 
@@ -140,13 +143,9 @@ export const ProductCard = React.memo(function ProductCard(props: ProductCardPro
               </>
             ) : (
               <>
-                {product.dimensions?.width && product.dimensions?.height && (
-                  <span className={cn("flex gap-0.5 px-2 py-1 rounded-lg font-bold bg-muted/10 text-foreground", chipText)}>
-                    <span className="flex gap-0.5 opacity-70">
-                      <span>{toPersianDigits(product.dimensions.height)}</span>
-                      <span className="opacity-70">&times;</span>
-                      <span>{toPersianDigits(product.dimensions.width)}</span>
-                    </span>
+                {thicknessLabel && (
+                  <span className={cn("px-2 py-1 rounded-lg font-bold bg-muted/10 text-foreground", chipText)}>
+                    <span className="opacity-70">{thicknessLabel}</span>
                   </span>
                 )}
                 {product.grade && (

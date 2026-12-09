@@ -7,6 +7,7 @@ import type {
   PublicCatalogProduct,
 } from '@persianpart/contract/public-catalog'
 import { cn } from '@heroui/react'
+import { formatThicknessMm, productCardName } from '@persianpart/contract'
 import {
   formatGrade,
   formatProductName,
@@ -33,7 +34,8 @@ export function ProductCard({
   onNavigate,
   current = false,
 }: ProductCardProps) {
-  const displayName = formatProductName(product)
+  const displayName = productCardName(formatProductName(product), product.thicknessMm)
+  const thicknessLabel = formatThicknessMm(product.thicknessMm)
   const photo =
     ('cover' in product ? (product.cover ?? product.photos[0]) : null) ??
     config.fallbackImage
@@ -105,13 +107,9 @@ export function ProductCard({
                   </span>
                 )}
               </>
-            ) : product.width && product.height ? (
-              <span className="flex gap-0.5 px-2 py-1 rounded-lg text-xs font-bold bg-muted/10 text-foreground">
-                <span className="flex gap-0.5 opacity-70">
-                  <span>{toPersianDigits(product.height)}</span>
-                  <span className="opacity-70">×</span>
-                  <span>{toPersianDigits(product.width)}</span>
-                </span>
+            ) : thicknessLabel ? (
+              <span className="px-2 py-1 rounded-lg text-xs font-bold bg-muted/10 text-foreground">
+                <span className="opacity-70">{thicknessLabel}</span>
               </span>
             ) : null}
             {product.grade && (
