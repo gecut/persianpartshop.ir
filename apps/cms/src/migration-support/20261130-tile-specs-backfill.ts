@@ -41,8 +41,14 @@ export interface InvalidProductColorIssue {
 const PRODUCT_COLOR_SET = new Set<string>(PRODUCT_COLOR_VALUES)
 const PRODUCT_GLAZE_SET = new Set<string>(PRODUCT_GLAZE_VALUES)
 
+/** Legacy suffixes: «ترانس» is the factory word for پولیش, so it maps onto the polish glazes. */
+const LEGACY_GLAZE_ALIASES: ReadonlyArray<{ value: ProductGlaze; label: string }> = [
+  { value: 'polish_punch', label: 'ترانس پانچ' },
+  { value: 'polish', label: 'ترانس' },
+]
+
 const GLAZE_MATCHERS: ReadonlyArray<{ value: ProductGlaze; label: string; suffixRegex: RegExp }> =
-  [...PRODUCT_GLAZE_OPTIONS]
+  [...PRODUCT_GLAZE_OPTIONS, ...LEGACY_GLAZE_ALIASES]
     .sort((a, b) => b.label.length - a.label.length)
     .map((option) => ({
       value: option.value,

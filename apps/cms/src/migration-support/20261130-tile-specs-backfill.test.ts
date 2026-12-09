@@ -247,8 +247,8 @@ test('matches longest-first glazes across all 12 standard options', () => {
     { suffix: 'سمی پولیش', expected: 'semi_polish' },
     { suffix: 'سوپر پولیش', expected: 'super_polish' },
     { suffix: 'مات', expected: 'matte' },
+    { suffix: 'پولیش پانچ', expected: 'polish_punch' },
     { suffix: 'پولیش', expected: 'polish' },
-    { suffix: 'ترانس', expected: 'trans' },
     { suffix: 'ابریشمی', expected: 'silky' },
     { suffix: 'چرمی', expected: 'leather' },
     { suffix: 'براق', expected: 'glossy' },
@@ -273,6 +273,17 @@ test('matches longest-first glazes across all 12 standard options', () => {
   })
   assert.equal(zwnjSemiPolish.glaze, 'semi_polish')
   assert.equal(zwnjSemiPolish.name, 'سرامیک')
+})
+
+test('maps the legacy factory word ترانس onto the polish glazes', () => {
+  for (const [idx, item] of [
+    { suffix: 'ترانس', expected: 'polish' },
+    { suffix: 'ترانس پانچ', expected: 'polish_punch' },
+  ].entries()) {
+    const res = normalizeExistingProductRow({ id: 160 + idx, name: `طرح تست ${item.suffix}`, productType: 'tile' })
+    assert.equal(res.glaze, item.expected, `Expected ${item.suffix} -> ${item.expected}`)
+    assert.equal(res.name, 'طرح تست')
+  }
 })
 
 test('supports snake_case Postgres row columns and is idempotent on re-run', () => {
