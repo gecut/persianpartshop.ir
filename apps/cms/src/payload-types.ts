@@ -1025,7 +1025,8 @@ export interface SmsQueue {
     | 'admin-order-cancelled'
     | 'supply-result'
     | 'admin-new-supply-request'
-    | 'plan-assigned';
+    | 'plan-assigned'
+    | 'admin-stock-import';
   tokens:
     | {
         [k: string]: unknown;

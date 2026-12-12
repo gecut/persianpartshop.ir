@@ -23,6 +23,7 @@ import * as fullNameThickness from './20261209_120000_full_name_thickness';
 import * as glazePolishPunch from './20261210_120000_glaze_polish_punch';
 import * as glazeTransRestore from './20261211_120000_glaze_trans_restore';
 import * as threeDecimalCartonFactor from './20261212_120000_three_decimal_carton_factor';
+import * as smsStockImportTemplate from './20261212_130000_sms_stock_import_template';
 
 export const migrations = [
   {
@@ -58,4 +59,5 @@ export const migrations = [
   { up: glazePolishPunch.up, down: glazePolishPunch.down, name: '20261210_120000_glaze_polish_punch' },
   { up: glazeTransRestore.up, down: glazeTransRestore.down, name: '20261211_120000_glaze_trans_restore' },
   { up: threeDecimalCartonFactor.up, down: threeDecimalCartonFactor.down, name: '20261212_120000_three_decimal_carton_factor' },
+  { up: smsStockImportTemplate.up, down: smsStockImportTemplate.down, name: '20261212_130000_sms_stock_import_template' },
 ];

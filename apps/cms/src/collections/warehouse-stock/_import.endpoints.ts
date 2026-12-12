@@ -8,6 +8,9 @@ import { getReadDb, getTransactionDb } from '../../lib/transaction'
 import { computeMissingRows } from './_missing-rows'
 import { replaceWarehouseStock } from './_stock-operations'
 import { parseImportCsv } from './_import-csv'
+import { summarizeImport } from './_import-summary'
+import { enqueueSms } from '../../modules/sms/queue-service'
+import { SMS_TEMPLATES } from '../../modules/sms/constants'
 
 const message = (error: unknown, fallback: string): string => error instanceof Error && (error.constructor === Error || (error instanceof APIError && error.isPublic)) && /[\u0600-\u06ff]/.test(error.message) ? error.message : fallback
 const sign = (req: PayloadRequest, text: string) => createHmac('sha256', req.payload.secret).update(text).digest('hex')
@@ -108,9 +111,11 @@ export async function applyStockImport(req: PayloadRequest, readInput: () => unk
     if (snapshot.expiresAt < Date.now() || snapshot.actorId !== req.user?.id) throw new Error('پیش‌نمایش منقضی یا متعلق به کاربر دیگری است.')
     started = await initTransaction(req)
     const db = await getTransactionDb(req)
+    let warehouseName: string | null = null
     if (snapshot.warehouseId) {
-      const warehouse = await db.execute(sql`SELECT id FROM warehouses WHERE id = ${snapshot.warehouseId} AND is_active = true AND stock_mode = 'exact' FOR SHARE`)
+      const warehouse = await db.execute(sql`SELECT id, name FROM warehouses WHERE id = ${snapshot.warehouseId} AND is_active = true AND stock_mode = 'exact' FOR SHARE`)
       if (warehouse.rows.length !== 1) throw new Error('انبار فعال نیست.')
+      warehouseName = String(warehouse.rows[0]?.name ?? `#${snapshot.warehouseId}`)
     }
     for (const row of [...snapshot.rows].sort((a, b) => a.productId - b.productId)) {
       const product = await db.execute(sql`SELECT updated_at FROM products WHERE id = ${row.productId} FOR UPDATE`)
@@ -123,12 +128,24 @@ export async function applyStockImport(req: PayloadRequest, readInput: () => unk
         else await replaceWarehouseStock(req, snapshot.warehouseId, row.productId, row.inventorySqm, row.revision)
       }
     }
-    await req.payload.create({ collection: 'audit-logs', data: { action: 'other', entity: 'products', target: snapshot.warehouseId ? `موجودی انبار #${snapshot.warehouseId}` : 'ورود قیمت کالاها', details: `نوع ${snapshot.mode}، ${snapshot.rows.length} ردیف`, admin: Number(req.user!.id), adminName: 'name' in req.user! ? String(req.user!.name) : '' }, req })
+    const summary = summarizeImport(snapshot.mode, snapshot.rows, warehouseName)
+    const actorName = ('name' in req.user! && req.user!.name ? String(req.user!.name) : '') || ('email' in req.user! && req.user!.email ? String(req.user!.email) : '') || `مدیر #${req.user!.id}`
+    await req.payload.create({ collection: 'audit-logs', data: { action: 'other', entity: 'products', target: summary.subject, details: summary.details, admin: Number(req.user!.id), adminName: actorName }, req })
+    await notifySuperadmins(req, actorName, summary.subject, summary.changedRows)
     if (started) await commitTransaction(req)
     return Response.json({ updated: snapshot.rows.length })
   } catch (error) {
     if (started) await killTransaction(req)
     return Response.json({ error: message(error, 'اعمال تغییرات ممکن نشد؛ پیش‌نمایش را دوباره دریافت کنید.') }, { status: 409 })
+  }
+}
+
+// The queue row commits or rolls back with the import itself; the SMS worker sends it afterwards.
+async function notifySuperadmins(req: PayloadRequest, actorName: string, subject: string, changedRows: number) {
+  const superadmins = await req.payload.find({ collection: 'admins', where: { and: [{ role: { equals: 'superadmin' } }, { isActive: { not_equals: false } }, { phone: { exists: true } }, { id: { not_equals: req.user!.id } }] }, select: { phone: true }, pagination: false, depth: 0, req, overrideAccess: true })
+  for (const admin of superadmins.docs) {
+    if (!admin.phone) continue
+    await enqueueSms(req.payload, { receptor: admin.phone, template: SMS_TEMPLATES.ADMIN_STOCK_IMPORT, tokens: { token: String(changedRows), token10: actorName, token20: subject }, req })
   }
 }
 

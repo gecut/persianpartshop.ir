@@ -59,6 +59,7 @@ export const SmsQueue: CollectionConfig = {
         { label: 'نتیجه درخواست تأمین', value: SMS_TEMPLATES.SUPPLY_RESULT },
         { label: 'اطلاع‌رسانی درخواست تأمین به مدیران', value: SMS_TEMPLATES.ADMIN_NEW_SUPPLY_REQUEST },
         { label: 'تخصیص طرح به مشتری', value: SMS_TEMPLATES.PLAN_ASSIGNED },
+        { label: 'اطلاع‌رسانی بارگذاری فایل موجودی/قیمت به مدیر ارشد', value: SMS_TEMPLATES.ADMIN_STOCK_IMPORT },
       ],
     },
     {

@@ -10,6 +10,7 @@ export interface TemplateTokenMap {
   'supply-result': { token: string }
   'admin-new-supply-request': { token: string; token10?: string; token2?: string }
   'plan-assigned': { token: string; token10?: string; token20?: string }
+  'admin-stock-import': { token: string; token10: string; token20: string }
 }
 
 export type SendPatternParams<T extends SmsTemplateName> = {
