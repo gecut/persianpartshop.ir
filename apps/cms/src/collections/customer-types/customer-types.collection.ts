@@ -1,5 +1,11 @@
-import type { CollectionConfig } from 'payload'
-import { isCatalogManager, isSuperAdmin, getAdminUser } from '../../access/roles'
+import type { Access, CollectionConfig } from 'payload'
+import { isCatalogManager, getAdminUser } from '../../access/roles'
+
+// Markup rates are a pricing decision owned by superadmin and manager.
+const canManageCustomerTypes: Access = ({ req }) => {
+  const role = getAdminUser(req.user)?.role
+  return role === 'superadmin' || role === 'manager'
+}
 
 export const CustomerTypes: CollectionConfig = {
   slug: 'customer-types',
@@ -15,9 +21,9 @@ export const CustomerTypes: CollectionConfig = {
   },
   access: {
     read: (args) => isCatalogManager(args) || getAdminUser(args.req.user)?.role === 'support',
-    create: isSuperAdmin,
-    update: isSuperAdmin,
-    delete: isSuperAdmin,
+    create: canManageCustomerTypes,
+    update: canManageCustomerTypes,
+    delete: canManageCustomerTypes,
   },
   fields: [
     {
