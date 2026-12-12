@@ -182,7 +182,6 @@ export const ProductCard = React.memo(function ProductCard(props: ProductCardPro
           ) : (
             <span className={cn("px-2 py-1 rounded-lg flex font-semibold bg-foreground text-background", chipText)}>
               <span className="flex items-center gap-0.5">
-                موجودی:{" "}
                 {Math.floor(
                   Number.isFinite(Number(product.inventorySqm))
                     ? Number(product.inventorySqm)

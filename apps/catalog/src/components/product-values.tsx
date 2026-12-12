@@ -53,7 +53,7 @@ export function ProductValues({
       >
         {stock.mode === 'numeric' && available ? (
           <span className="flex items-center gap-0.5">
-            موجودی: {toPersianDigits(Math.floor(stock.quantity))}
+            {toPersianDigits(Math.floor(stock.quantity))}
             {stock.capped ? '+' : ''}{' '}
             {product.productType === 'other' ? formatUnit(product.unit) : 'متر'}
           </span>
