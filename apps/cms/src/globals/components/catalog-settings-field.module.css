@@ -46,8 +46,8 @@
   display: grid;
   gap: var(--base);
   padding: var(--base);
-  border: 1px solid var(--theme-border-color);
-  border-radius: var(--style-radius-m);
+  border-radius: var(--style-radius-l);
+  background: var(--pp-surface-muted, var(--theme-elevation-50));
   min-width: 0;
 }
 .media {
