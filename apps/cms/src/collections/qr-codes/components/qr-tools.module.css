@@ -1,0 +1,127 @@
+.panel {
+  display: grid;
+  gap: 14px;
+  margin-block-end: 16px;
+  padding: 16px;
+  border: 1px solid var(--theme-border-color);
+  border-radius: var(--style-radius-l);
+  background: var(--pp-surface, var(--theme-elevation-0));
+  box-shadow: var(--shadow-sm);
+}
+
+.title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 12px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 160px;
+  min-inline-size: 0;
+  color: var(--theme-elevation-600);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.fieldNarrow {
+  flex: 0 1 120px;
+}
+
+.field input {
+  inline-size: 100%;
+  min-block-size: var(--pp-control-h, 40px);
+  padding-inline: 12px;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.field input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-ring);
+  outline: none;
+}
+
+.row :global(.btn) {
+  margin: 0;
+  min-block-size: var(--pp-control-h, 40px);
+}
+
+.divider {
+  block-size: 1px;
+  background: var(--theme-border-color);
+}
+
+.hint {
+  color: var(--pp-text-muted, var(--theme-elevation-400));
+  font-size: 12.5px;
+}
+
+.message {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--style-radius-s);
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-text);
+  font-size: 13px;
+}
+
+.preview {
+  display: grid;
+  gap: 10px;
+  max-inline-size: 360px;
+  margin-block-end: var(--base, 20px);
+  padding: 14px;
+  border: 1px solid var(--theme-border-color);
+  border-radius: var(--style-radius-l);
+  background: var(--pp-surface, var(--theme-elevation-0));
+}
+
+.preview img {
+  inline-size: 100%;
+  border: 1px solid var(--theme-border-color);
+  border-radius: var(--style-radius-s);
+  background: #fff;
+}
+
+.previewUrl {
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: var(--style-radius-s);
+  background: var(--pp-surface-sunken, var(--theme-elevation-100));
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.muted {
+  margin: 0;
+  color: var(--pp-text-muted, var(--theme-elevation-400));
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .row :global(.btn) {
+    inline-size: 100%;
+    justify-content: center;
+  }
+
+  .fieldNarrow {
+    flex: 1 1 100%;
+  }
+
+  .preview {
+    max-inline-size: none;
+  }
+}

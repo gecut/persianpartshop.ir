@@ -4,9 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth, useSelection } from '@payloadcms/ui'
 import { selectedIds } from './_selected-ids'
-
-const box = { display: 'grid', gap: 12, padding: 16, marginBottom: 16, border: '1px solid var(--theme-elevation-150)', borderRadius: 8 } as const
-const row = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' } as const
+import styles from './qr-tools.module.css'
 
 function canManageQrClient(user: unknown): boolean {
   if (!user || typeof user !== 'object') return false
@@ -50,7 +48,7 @@ export function QrExport() {
       })
       const data = (await response.json().catch(() => ({}))) as { ids?: number[]; error?: string }
       if (!response.ok) throw new Error(data.error ?? 'ساخت کدها ممکن نشد.')
-      setMessage(`${data.ids?.length ?? 0} کد جدید ساخته شد.`)
+      setMessage(`${(data.ids?.length ?? 0).toLocaleString('fa-IR')} کد جدید ساخته شد.`)
       router.refresh()
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'ساخت کدها ممکن نشد.')
@@ -84,19 +82,27 @@ export function QrExport() {
   }
 
   return (
-    <section dir="rtl" style={box} aria-label="ساخت و دریافت کدهای QR">
-      <div style={row}>
-        <label>تعداد <input type="number" min={1} max={500} value={countInput} onChange={(e) => setCountInput(e.target.value)} /></label>
-        <label>فروشگاه / محل <input type="text" maxLength={120} value={store} onChange={(e) => setStore(e.target.value)} /></label>
-        <button type="button" className="btn btn--style-primary btn--size-small" disabled={busy || !isValidCount} onClick={() => void generate()}>ساخت کدهای جدید</button>
+    <section dir="rtl" className={styles.panel} aria-label="ساخت و دریافت کدهای QR">
+      <h3 className={styles.title}>ساخت و خروجی برچسب</h3>
+      <div className={styles.row}>
+        <label className={`${styles.field} ${styles.fieldNarrow}`}>
+          تعداد
+          <input type="number" inputMode="numeric" min={1} max={500} value={countInput} onChange={(e) => setCountInput(e.target.value)} />
+        </label>
+        <label className={styles.field}>
+          فروشگاه / محل
+          <input type="text" maxLength={120} value={store} onChange={(e) => setStore(e.target.value)} />
+        </label>
+        <button type="button" className="btn btn--style-primary btn--size-medium" disabled={busy || !isValidCount} onClick={() => void generate()}>ساخت کدهای جدید</button>
       </div>
-      <div style={row}>
-        <button type="button" className="btn btn--style-secondary btn--size-small" disabled={exportDisabled} onClick={() => void exportZip()}>
-          دریافت خروجی QR (ZIP) — {ids.length} کد انتخاب‌شده
+      <div className={styles.divider} />
+      <div className={styles.row}>
+        <button type="button" className="btn btn--style-secondary btn--size-medium" disabled={exportDisabled} onClick={() => void exportZip()}>
+          دریافت خروجی QR (ZIP) — {ids.length.toLocaleString('fa-IR')} کد انتخاب‌شده
         </button>
-        {isAllAvailable && <span>برای خروجی، ردیفها را در همین صفحه انتخاب کنید (حداکثر ۵۰۰).</span>}
+        {isAllAvailable && <span className={styles.hint}>برای خروجی، ردیف‌ها را در همین صفحه انتخاب کنید (حداکثر ۵۰۰).</span>}
       </div>
-      {message && <p role="status">{message}</p>}
+      {message && <p role="status" className={styles.message}>{message}</p>}
     </section>
   )
 }
