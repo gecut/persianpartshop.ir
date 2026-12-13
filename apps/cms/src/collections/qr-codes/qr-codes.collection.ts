@@ -13,7 +13,10 @@ export const QrCodes: CollectionConfig = {
     defaultColumns: ['token', 'product', 'store', 'isActive'],
     listSearchableFields: ['token', 'store', 'note', 'product.fullName', 'product.name'],
     components: {
-      beforeListTable: ['/collections/qr-codes/components/qr-export#QrExport'],
+      beforeListTable: [
+        '/collections/qr-codes/components/qr-scanner/qr-scanner#QrScanner',
+        '/collections/qr-codes/components/qr-export#QrExport',
+      ],
     },
   },
   endpoints: qrLabelEndpoints,
