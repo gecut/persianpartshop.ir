@@ -23,6 +23,7 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { ProductPicker as ProductPicker_bc39e63472277ac9ce269016c26178cd } from '../../../collections/qr-codes/components/product-picker/product-picker'
 import { QrPreview as QrPreview_724aee8eb58b4ba509948b9be4705487 } from '../../../collections/qr-codes/components/qr-preview'
 import { QrScanner as QrScanner_b9e2082c14d462b78a75c054e910ccc5 } from '../../../collections/qr-codes/components/qr-scanner/qr-scanner'
 import { QrExport as QrExport_894fd99b3a559808875307b5e846c1b2 } from '../../../collections/qr-codes/components/qr-export'
@@ -62,6 +63,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/collections/qr-codes/components/product-picker/product-picker#ProductPicker": ProductPicker_bc39e63472277ac9ce269016c26178cd,
   "/collections/qr-codes/components/qr-preview#QrPreview": QrPreview_724aee8eb58b4ba509948b9be4705487,
   "/collections/qr-codes/components/qr-scanner/qr-scanner#QrScanner": QrScanner_b9e2082c14d462b78a75c054e910ccc5,
   "/collections/qr-codes/components/qr-export#QrExport": QrExport_894fd99b3a559808875307b5e846c1b2,

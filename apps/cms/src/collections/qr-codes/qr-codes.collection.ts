@@ -55,7 +55,10 @@ export const QrCodes: CollectionConfig = {
       index: true,
       maxDepth: 0,
       label: 'محصول متصل',
-      admin: { description: 'خالی بگذارید تا کد فعلاً بدون محصول بماند. هر زمان می‌توانید محصول را عوض کنید.' },
+      admin: {
+        description: 'خالی بگذارید تا کد فعلاً بدون محصول بماند. هر زمان می‌توانید محصول را عوض کنید.',
+        components: { Field: '/collections/qr-codes/components/product-picker/product-picker#ProductPicker' },
+      },
     },
     { name: 'store', type: 'text', maxLength: 120, label: 'فروشگاه / محل نصب' },
     { name: 'note', type: 'textarea', label: 'یادداشت' },
