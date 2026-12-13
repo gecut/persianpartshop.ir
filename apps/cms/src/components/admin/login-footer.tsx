@@ -20,7 +20,7 @@ export const LoginFooter = () => {
           width: '6px',
           height: '6px',
           borderRadius: '50%',
-          backgroundColor: '#10b981',
+          backgroundColor: '#059669',
         }}
       />
       <span>سامانه امنیتی پرشین‌پارت | دسترسی مجاز کارکنان</span>

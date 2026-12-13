@@ -15,11 +15,11 @@ export const Logo = () => {
           width: '36px',
           height: '36px',
           borderRadius: '10px',
-          background: 'linear-gradient(135deg, #4338ca 0%, #312e81 100%)',
+          background: 'linear-gradient(135deg, #1c1696 0%, #252745 100%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: '0 4px 10px rgba(67, 56, 202, 0.25)',
+          boxShadow: 'none',
           flexShrink: 0,
         }}
       >
@@ -34,7 +34,7 @@ export const Logo = () => {
             d="M6 7H15C16.6569 7 18 8.34315 18 10C18 11.6569 16.6569 13 15 13H10V17H7V7H6Z"
             fill="white"
           />
-          <circle cx="8" cy="17" r="1.5" fill="#818CF8" />
+          <circle cx="8" cy="17" r="1.5" fill="#9da0b5" />
         </svg>
       </div>
       <div
