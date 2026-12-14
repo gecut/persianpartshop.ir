@@ -6,6 +6,7 @@ import { api } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
 import { toast } from '@/components/feedback/toast'
 import { supplyDraftStore } from './supply-request-draft'
+import { trackEvent } from '@/lib/analytics'
 import { match, P } from 'ts-pattern'
 
 interface Submission {
@@ -28,6 +29,7 @@ export function useSupplySubmission(onSuccess: (id: number) => void, onRejected?
       idempotencyKey: submitted.idempotencyKey,
     }),
     onSuccess: (result, submitted) => {
+      trackEvent('supply-submitted')
       const current = supplyDraftStore.getSnapshot()
       if (current.owner !== submitted.owner || current.draft?.submissionKey !== submitted.idempotencyKey) return
       supplyDraftStore.clearIfCurrent(submitted.owner, submitted.idempotencyKey)

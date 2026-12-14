@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { trackEvent } from '@/lib/analytics'
 import { useQuery } from '@tanstack/react-query'
 import { isMatching, match } from 'ts-pattern'
 import { queryKeys } from '@/lib/query-keys'
@@ -335,6 +336,7 @@ export async function prepareOfflinePackage(manifest?: OfflineManifest) {
       pack.completedAt = Date.now()
       pack.accessUntil = confirmed.accessUntil
       await save(true)
+      trackEvent('offline-downloaded')
       if (appliedSequence === changeSequence) pendingChanges.clear()
       if (!signal.aborted && owner === expectedOwner && scope === pack.scopeKey) {
         restoreRequest++

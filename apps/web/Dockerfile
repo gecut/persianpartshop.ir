@@ -37,6 +37,11 @@ ARG VITE_CDN_URL=https://cdn.persianpart.shop
 ENV VITE_CDN_URL=$VITE_CDN_URL
 ARG VITE_OFFLINE_RECOVERY=false
 ENV VITE_OFFLINE_RECOVERY=$VITE_OFFLINE_RECOVERY
+# Self-hosted Umami; analytics stay off when either is empty
+ARG VITE_UMAMI_URL=
+ENV VITE_UMAMI_URL=$VITE_UMAMI_URL
+ARG VITE_UMAMI_WEBSITE_ID=
+ENV VITE_UMAMI_WEBSITE_ID=$VITE_UMAMI_WEBSITE_ID
 
 # Build web application
 RUN pnpm --filter @persianpart/web build

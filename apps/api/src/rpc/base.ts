@@ -1,11 +1,19 @@
 import { implement, ORPCError } from '@orpc/server'
 import { appContract } from '@persianpart/contract'
 import type { Context, UserContext } from './context'
+import { recordUserActivity, shouldRecordSeen } from '../lib/user-activity'
 
 export const base = implement(appContract).$context<Context>().use(async ({ context, next }) => {
   if (context.authUnavailable) throw new ORPCError('SERVICE_UNAVAILABLE', { message: 'بررسی حساب موقتاً در دسترس نیست؛ دوباره تلاش کنید.' })
   return next()
 })
+
+// Only customer tokens carry an account document; admins are not tracked.
+function noteActivity(context: Context): void {
+  if (context.user && context.accountDocument && shouldRecordSeen(context.accountDocument.lastSeenAt, Date.now())) {
+    recordUserActivity(context.user.id)
+  }
+}
 
 export interface AuthenticatedUserContext extends UserContext {
   id: string | number
@@ -39,6 +47,7 @@ export const requireAuth = base.middleware(async ({ context, next }) => {
   }
 
   const user = context.user
+  noteActivity(context)
   return next({
     context: {
       user,
@@ -87,6 +96,7 @@ export const requireCustomer = base.middleware(async ({ context, next }) => {
   }
 
   const user = context.user
+  noteActivity(context)
   return next({
     context: {
       user,

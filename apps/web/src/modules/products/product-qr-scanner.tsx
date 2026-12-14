@@ -5,6 +5,7 @@ import { scanOfflineProduct } from '@/modules/catalog/catalog-data'
 import { authStore } from '@/modules/auth/auth-store'
 import { mapCatalogProduct } from '@/modules/catalog/product-store'
 import type { Product } from '@/modules/catalog/product-types'
+import { trackEvent } from '@/lib/analytics'
 
 const ProductQrCamera = lazy(() => import('./product-qr-camera').then(module => ({ default: module.ProductQrCamera })))
 
@@ -34,7 +35,10 @@ export function ProductQrScanner({ onClose, onProduct }: ProductQrScannerProps) 
     try {
       if (!authStore.getState().user?.canUseProductQr) throw new Error('دسترسی اسکن فعال نیست.')
       const product = await scanOfflineProduct(code)
-      if (generation.current === request) onProduct(mapCatalogProduct(product))
+      if (generation.current === request) {
+        trackEvent('qr-scanned')
+        onProduct(mapCatalogProduct(product))
+      }
     } catch (error) {
       if (generation.current !== request) return
       const code = typeof error === 'object' && error && 'code' in error ? error.code : null

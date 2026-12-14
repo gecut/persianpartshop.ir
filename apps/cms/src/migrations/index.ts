@@ -24,6 +24,7 @@ import * as glazePolishPunch from './20261210_120000_glaze_polish_punch';
 import * as glazeTransRestore from './20261211_120000_glaze_trans_restore';
 import * as threeDecimalCartonFactor from './20261212_120000_three_decimal_carton_factor';
 import * as smsStockImportTemplate from './20261212_130000_sms_stock_import_template';
+import * as userActivityFields from './20261214_120000_user_activity_fields';
 
 export const migrations = [
   {
@@ -60,4 +61,5 @@ export const migrations = [
   { up: glazeTransRestore.up, down: glazeTransRestore.down, name: '20261211_120000_glaze_trans_restore' },
   { up: threeDecimalCartonFactor.up, down: threeDecimalCartonFactor.down, name: '20261212_120000_three_decimal_carton_factor' },
   { up: smsStockImportTemplate.up, down: smsStockImportTemplate.down, name: '20261212_130000_sms_stock_import_template' },
+  { up: userActivityFields.up, down: userActivityFields.down, name: '20261214_120000_user_activity_fields' },
 ];

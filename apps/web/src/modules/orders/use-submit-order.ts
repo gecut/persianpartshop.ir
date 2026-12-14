@@ -6,6 +6,7 @@ import { queryClient } from '@/lib/query-client'
 import { mutationKeys, queryKeys } from '@/lib/query-keys'
 import { catalogCoordinator } from '@/modules/catalog/catalog-data'
 import { orderStore } from './order-store'
+import { trackEvent } from '@/lib/analytics'
 
 export function useSubmitOrder() {
   return useMutation({
@@ -13,6 +14,7 @@ export function useSubmitOrder() {
     mutationFn: (input: Parameters<typeof api.order.submit>[0]) => api.order.submit(input),
     onSuccess: (order, input) => {
       orderStore.acceptOrder(order)
+      trackEvent('order-submitted')
       if (offlineRecoveryEnabled) void updateSavedOfflineRecord({ kind: 'order', id: String(order.id) }).catch(() => {})
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders.lists() })
       void queryClient.invalidateQueries({ queryKey: queryKeys.activityFeed.all })

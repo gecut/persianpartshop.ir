@@ -683,6 +683,11 @@ export interface User {
    * تعیین‌کننده درصد تخفیف و رده قیمت کاتالوگ.
    */
   customerType: number | CustomerType;
+  lastLoginAt?: string | null;
+  /**
+   * حداکثر هر یک ساعت یک بار به‌روز می‌شود.
+   */
+  lastSeenAt?: string | null;
   isBanned?: boolean | null;
   /**
    * نام و نام خانوادگی خریدار یا نماینده خرید.
@@ -1669,6 +1674,8 @@ export interface UsersSelect<T extends boolean = true> {
   status?: T;
   banReason?: T;
   customerType?: T;
+  lastLoginAt?: T;
+  lastSeenAt?: T;
   isBanned?: T;
   fullName?: T;
   phone?: T;

@@ -14,6 +14,7 @@ export interface UserProfile {
   city: string
   address: string
   economicCode: string
+  customerType?: string
   hideExactStock?: boolean
   disableOrdering?: boolean
   canUseProductQr?: boolean
@@ -165,6 +166,11 @@ function broadcast(nextState: AuthState) {
 export const authStore = {
   getState: () => currentState,
 
+  subscribe: (listener: (state: AuthState) => void): (() => void) => {
+    listeners.add(listener)
+    return () => { listeners.delete(listener) }
+  },
+
   sendOtp: async (phone: string): Promise<string | boolean> => {
     try {
       const res = await api.auth.requestOtp({ phone })
@@ -202,6 +208,7 @@ export const authStore = {
         city: userData.city || 'تهران',
         address: userData.address || '',
         economicCode: '',
+        customerType: typeof userData.customerType?.name === 'string' ? userData.customerType.name : undefined,
         hideExactStock,
         disableOrdering,
         canUseProductQr: Boolean(userData.canUseProductQr),

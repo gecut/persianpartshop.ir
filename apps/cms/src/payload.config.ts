@@ -36,6 +36,7 @@ import { catalogPreviewEndpoint, catalogLocationEndpoint } from './endpoints/cat
 import { startSmsQueueWorker } from './modules/sms/queue-worker'
 import { activityFeedEndpoint } from './endpoints/activity-feed.endpoint'
 import { catalogBrowseEndpoint, planBrowseEndpoint } from './endpoints/catalog-browse.endpoint'
+import { userActivityEndpoint } from './endpoints/user-activity.endpoint'
 
 import { fa } from '@payloadcms/translations/languages/fa'
 import { en } from '@payloadcms/translations/languages/en'
@@ -160,7 +161,7 @@ export default buildConfig({
     SmsQueue,
   ])),
   globals: [NotificationSettings, CatalogSettingsGlobal],
-  endpoints: [activityFeedEndpoint, catalogBrowseEndpoint, planBrowseEndpoint, mcpUploadEndpoint, catalogEndpoint, catalogPreviewEndpoint, catalogLocationEndpoint],
+  endpoints: [activityFeedEndpoint, catalogBrowseEndpoint, planBrowseEndpoint, mcpUploadEndpoint, catalogEndpoint, catalogPreviewEndpoint, catalogLocationEndpoint, userActivityEndpoint],
   plugins: [cmsMcp],
   editor: lexicalEditor(),
   graphQL: {

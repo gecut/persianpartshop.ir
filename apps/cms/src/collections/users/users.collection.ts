@@ -22,6 +22,7 @@ export const Users: CollectionConfig = {
       "customerType",
       "status",
       "companyName",
+      "lastSeenAt",
       "createdAt",
     ],
     group: "مشتریان و فروش",
@@ -158,6 +159,27 @@ export const Users: CollectionConfig = {
       admin: {
         position: "sidebar",
         description: "تعیین‌کننده درصد تخفیف و رده قیمت کاتالوگ.",
+      },
+    },
+    {
+      name: "lastLoginAt",
+      type: "date",
+      label: "آخرین ورود",
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        date: { pickerAppearance: "dayAndTime" },
+      },
+    },
+    {
+      name: "lastSeenAt",
+      type: "date",
+      label: "آخرین فعالیت",
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        date: { pickerAppearance: "dayAndTime" },
+        description: "حداکثر هر یک ساعت یک بار به‌روز می‌شود.",
       },
     },
     {

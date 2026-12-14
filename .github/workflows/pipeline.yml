@@ -116,6 +116,8 @@ jobs:
             VITE_API_URL=${{ vars.VITE_API_URL || 'https://api.persianpart.shop' }}
             VITE_CDN_URL=${{ vars.VITE_CDN_URL || 'https://cdn.persianpart.shop' }}
             VITE_OFFLINE_RECOVERY=${{ vars.VITE_OFFLINE_RECOVERY || 'false' }}
+            VITE_UMAMI_URL=${{ vars.VITE_UMAMI_URL || '' }}
+            VITE_UMAMI_WEBSITE_ID=${{ vars.VITE_UMAMI_WEBSITE_ID || '' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: ${{ github.event_name != 'pull_request' && format('type=gha,mode=max,scope={0}', matrix.name) || '' }}
           provenance: ${{ github.event_name != 'pull_request' && 'mode=max' || 'false' }}

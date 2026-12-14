@@ -4,6 +4,7 @@ import { base } from '../rpc/base'
 import { ORPCError } from '@orpc/server'
 import { generateToken } from '../lib/jwt'
 import { createOtp, verifyOtp as verifyStoredOtp, normalizeDigits } from '../lib/otp'
+import { recordUserActivity } from '../lib/user-activity'
 import {
   toPersianDigits,
   findUserByPhone,
@@ -117,6 +118,7 @@ async function processVerifyOtp(rawPhone: string, rawCode: string) {
     fullName: userDoc.fullName || undefined,
     role: 'customer',
   })
+  recordUserActivity(userDoc.id, { login: true })
 
   const { notes, ...safeUser } = (userDoc || {}) as any
   const allowedCategoryIds: number[] = []

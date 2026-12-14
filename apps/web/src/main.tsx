@@ -10,6 +10,7 @@ import { queryClient, setQueryAuthErrorHandler } from '@/lib/query-client'
 import { setDraftFailureReporter } from '@/lib/drafts'
 import { toast } from '@/components/feedback/toast'
 import { retireLegacyApp } from '@/lib/legacy-app'
+import { identifyUser, loadAnalytics } from '@/lib/analytics'
 import '@/styles/globals.css'
 
 // Globally disable text selection except in inputs and editable areas
@@ -33,6 +34,9 @@ setQueryAuthErrorHandler(error => { if (isSessionError(error)) authStore.logout(
 setDraftFailureReporter(() => toast.warning('پیش‌نویس ذخیره نشد', 'فضای ذخیره‌سازی در دسترس نیست؛ پیش از بستن برنامه دوباره تلاش کنید.'))
 
 retireLegacyApp()
+loadAnalytics(import.meta.env)
+identifyUser(authStore.getState().user)
+authStore.subscribe(state => identifyUser(state.user))
 
 const router = createRouter({
   routeTree,
