@@ -96,7 +96,8 @@ export default defineConfig(({ mode }) => {
           short_name: "پرشین‌پارت",
           lang: "fa",
           dir: "rtl",
-          id: "/",
+          // Same id as the previous PWA, so installed copies update in place.
+          id: "/persianpart",
           scope: "/",
           start_url: "/product",
           display: "standalone",

@@ -102,9 +102,18 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(purgeOldCaches())
 })
 
+// The previous PWA on this origin kept a default-named Workbox precache.
+const isLegacyPrecache = (name: string) => name.startsWith('workbox-precache-')
+
+// Replacing the previous PWA must not wait for every old tab to close, or users keep
+// running it from its cache. Later updates of this app still wait for the user's prompt.
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.keys().then(names => names.some(isLegacyPrecache) ? self.skipWaiting() : undefined))
+})
+
 async function purgeOldCaches() {
-  const legacyPrecache = `workbox-precache-v2-${self.registration.scope}`
   const names = await caches.keys()
+  const replacesLegacyApp = names.some(isLegacyPrecache)
   await Promise.all(names.map(async (name) => {
     if (name === cacheNames.precache || name === imageCache) return
 
@@ -112,9 +121,14 @@ async function purgeOldCaches() {
     if (isImageCache) {
       await new CacheExpiration(name, imageExpiration).delete()
     }
-    if (isImageCache || name.startsWith(`${cachePrefix}-precache-`) || name === legacyPrecache) {
+    if (isImageCache || name.startsWith(`${cachePrefix}-precache-`) || isLegacyPrecache(name)) {
       await caches.delete(name)
     }
   }))
   await self.clients.claim()
+  if (replacesLegacyApp) {
+    // Open tabs still run the previous app; load this one in their place.
+    const windows = await self.clients.matchAll({ type: 'window' })
+    await Promise.all(windows.map(client => client.navigate(client.url).catch(() => null)))
+  }
 }
