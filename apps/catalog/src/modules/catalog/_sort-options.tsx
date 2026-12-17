@@ -7,14 +7,15 @@ import {
   type CatalogSortVisibility,
 } from '@persianpart/contract'
 import { setCatalogSearch } from '@/lib/catalog-search'
-import { selectedCatalogSort } from '@/lib/catalog-sort'
+import { catalogSortParam, selectedCatalogSort } from '@/lib/catalog-sort'
 import { SORT_ICONS } from './_sort-icons'
 
 type SortOptionsProps = {
   sort: CatalogSort
+  configSort: CatalogSort
   visibility: CatalogSortVisibility
 }
-export function SortOptions({ sort, visibility }: SortOptionsProps) {
+export function SortOptions({ sort, configSort, visibility }: SortOptionsProps) {
   const options = visibleCatalogSorts(visibility)
   const selected = selectedCatalogSort(sort, visibility)
   return (
@@ -29,7 +30,10 @@ export function SortOptions({ sort, visibility }: SortOptionsProps) {
         name="catalog-sort"
         aria-labelledby="catalog-sort-label"
         value={selected}
-        onChange={(value) => setCatalogSearch('sort', value === 'default' ? '' : value)}
+        onChange={(value) => {
+          const option = options.find((item) => item.value === value)
+          if (option) setCatalogSearch('sort', catalogSortParam(option.value, configSort))
+        }}
         className="grid grid-cols-1 gap-1.5 sm:grid-cols-2"
       >
         {options.map(({ value, label, hint }) => {
@@ -39,7 +43,7 @@ export function SortOptions({ sort, visibility }: SortOptionsProps) {
             <Radio key={value} value={value} className="mt-0! w-full">
               <Radio.Content
                 className={cn(
-                  'flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-muted/5 px-3 py-2.5 transition-colors hover:bg-muted/10',
+                  'flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-muted/5 px-3 py-2.5 transition-colors hover:bg-muted/10 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-1 data-[focus-visible=true]:outline-primary',
                   isSelected &&
                     'bg-primary/10 ring-1 ring-primary hover:bg-primary/10',
                 )}

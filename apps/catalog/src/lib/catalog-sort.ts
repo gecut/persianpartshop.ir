@@ -22,3 +22,8 @@ export function catalogGlazeGroups(facetGlazes: readonly string[]) {
     values: group.values.filter((value) => facetGlazes.includes(value)),
   })).filter((group) => group.values.length > 0)
 }
+
+/** URL value for a picked sort: omitted only when it equals the admin default, so «پیش‌فرض» stays selectable. */
+export function catalogSortParam(value: CatalogSort, configSort: CatalogSort): string {
+  return value === configSort ? '' : value
+}

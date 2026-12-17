@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parseCatalogSearch } from './catalog-search'
-import { catalogGlazeGroups, selectedCatalogSort } from './catalog-sort'
+import { catalogGlazeGroups, catalogSortParam, selectedCatalogSort } from './catalog-sort'
 
 test('parseCatalogSearch accepts stock sorts and legacy sorts', () => {
   assert.equal(parseCatalogSearch('?sort=least_stock').sort, 'least_stock')
@@ -20,4 +20,12 @@ test('catalogGlazeGroups keeps only facet glazes and drops empty groups', () => 
     { label: 'مات', values: ['matte'] },
     { label: 'پولیش', values: ['nano_polish'] },
   ])
+})
+
+test('catalogSortParam keeps default explicit unless it equals the admin default', () => {
+  assert.equal(catalogSortParam('default', 'expensive'), 'default')
+  assert.equal(catalogSortParam('default', 'newest'), 'default')
+  assert.equal(catalogSortParam('default', 'default'), '')
+  assert.equal(catalogSortParam('cheapest', 'cheapest'), '')
+  assert.equal(catalogSortParam('most_stock', 'default'), 'most_stock')
 })

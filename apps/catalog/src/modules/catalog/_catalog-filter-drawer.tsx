@@ -96,6 +96,7 @@ export function CatalogFilterDrawer({
             )}
             <SortOptions
               sort={input.sort ?? config.sort}
+              configSort={config.sort}
               visibility={{
                 showPrice: config.showPrice,
                 showStock: config.stockMode === 'numeric',
