@@ -3,11 +3,12 @@ import { Drawer, Button } from "@heroui/react"
 import { useProducts } from "@/modules/catalog/product-store"
 import { RefreshCwIcon, XIcon } from "@/components/ui/icons"
 import { toPersianDigits } from "@/lib/utils/currency"
+import { useAuth } from "@/modules/auth/auth-store"
 import { InStockFilter } from "./_in-stock-filter"
-import { SortFilter } from "./_sort-filter"
+import { SortOptions } from "./_sort-options"
 import { DimensionSelect } from "./_dimension-select"
 import { GradeFilter } from "./_grade-filter"
-import { GlazeFilter } from "./_glaze-filter"
+import { GlazeChips } from "./_glaze-chips"
 
 
 export interface FilterDrawerProps {
@@ -32,9 +33,9 @@ export function FilterDrawer({
     hook;
 
 
-  const [isSortOpen, setIsSortOpen] = useState(false);
+  const { user } = useAuth();
+  const sortVisibility = { showPrice: true, showStock: !user?.hideExactStock && !supplyMode };
   const [isDimOpen, setIsDimOpen] = useState(false);
-  const [isGlazeOpen, setIsGlazeOpen] = useState(false);
 
   return (
     <Drawer>
@@ -73,11 +74,10 @@ export function FilterDrawer({
               {!supplyMode && <InStockFilter filters={filters} dispatchFilter={dispatchFilter} />}
 
               {/* Sorting */}
-              <SortFilter
+              <SortOptions
                 filters={filters}
                 dispatchFilter={dispatchFilter}
-                isOpen={isSortOpen}
-                onOpenChange={setIsSortOpen}
+                visibility={sortVisibility}
               />
 
               {/* Dimensions */}
@@ -93,12 +93,7 @@ export function FilterDrawer({
               <GradeFilter filters={filters} toggleArrayFilter={toggleArrayFilter} />
 
               {/* Glaze */}
-              <GlazeFilter
-                filters={filters}
-                dispatchFilter={dispatchFilter}
-                isOpen={isGlazeOpen}
-                onOpenChange={setIsGlazeOpen}
-              />
+              <GlazeChips filters={filters} dispatchFilter={dispatchFilter} />
 
             </Drawer.Body>
 

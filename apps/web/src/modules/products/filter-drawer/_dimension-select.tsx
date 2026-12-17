@@ -43,7 +43,7 @@ export function DimensionSelect({ filters, dispatchFilter, dimensions, isOpen: i
         <Dropdown.Popover
           dir="rtl"
           placement="bottom"
-          shouldFlip={false}
+          shouldFlip
           className="w-[var(--trigger-width)] text-right max-h-56 overflow-y-auto scrollbar-none rounded-2xl p-1.5 bg-surface z-60  border border-border/20"
         >
           <Dropdown.Menu
