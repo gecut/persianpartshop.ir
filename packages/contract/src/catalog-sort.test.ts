@@ -9,7 +9,7 @@ import {
   isSellableStock,
   visibleCatalogSorts,
 } from './catalog-sort'
-import { CatalogBrowseInputSchema } from './catalog'
+import { CatalogBrowseInputSchema, PRODUCT_GLAZE_GROUPS, PRODUCT_GLAZE_VALUES } from './catalog'
 import { PublicCatalogSortSchema } from './public-catalog'
 
 test('PRODUCT_GRADE_OPTIONS order', () => {
@@ -76,4 +76,11 @@ test('schemas accept new and legacy sorts', () => {
   assert.equal(CatalogBrowseInputSchema.parse({ sort: 'least_stock' }).sort, 'least_stock')
   assert.equal(PublicCatalogSortSchema.parse('oldest'), 'oldest')
   assert.equal(PublicCatalogSortSchema.parse('most_stock'), 'most_stock')
+})
+
+test('PRODUCT_GLAZE_GROUPS covers every glaze exactly once', () => {
+  const grouped = PRODUCT_GLAZE_GROUPS.flatMap((group) => group.values)
+  assert.equal(new Set(grouped).size, grouped.length)
+  assert.deepEqual([...grouped].sort(), [...PRODUCT_GLAZE_VALUES].sort())
+  assert.deepEqual(PRODUCT_GLAZE_GROUPS.map((group) => group.label), ['مات', 'پولیش', 'ترانس', 'سایر'])
 })

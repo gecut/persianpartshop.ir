@@ -51,6 +51,14 @@ export const PRODUCT_GLAZE_VALUES = [
 export const ProductGlazeSchema = z.enum(PRODUCT_GLAZE_VALUES)
 export type ProductGlaze = z.infer<typeof ProductGlazeSchema>
 
+/** Glaze families shown as grouped chips in the filter drawer. */
+export const PRODUCT_GLAZE_GROUPS = [
+  { label: 'مات', values: ['matte', 'matte_punch', 'matte_porcelain', 'matte_punch_porcelain'] },
+  { label: 'پولیش', values: ['polish', 'polish_punch', 'semi_polish', 'super_polish', 'nano_polish'] },
+  { label: 'ترانس', values: ['trans', 'trans_punch'] },
+  { label: 'سایر', values: ['silky', 'leather', 'glossy'] },
+] as const satisfies readonly { label: string; values: readonly ProductGlaze[] }[]
+
 export function glazeLabel(value: string | null | undefined): string {
   const trimmed = value?.trim()
   if (!trimmed) return ''
