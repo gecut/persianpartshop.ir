@@ -42,7 +42,7 @@ export function SortOptions({ filters, dispatchFilter, visibility }: SortOptions
             <Radio key={value} value={value} className="mt-0! w-full">
               <Radio.Content
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-muted/5 px-3 py-2.5 transition-colors hover:bg-muted/10",
+                  "flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-muted/5 px-3 py-2.5 transition-colors hover:bg-muted/10 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-1 data-[focus-visible=true]:outline-primary",
                   isSelected && "bg-primary/10 ring-1 ring-primary hover:bg-primary/10",
                 )}
               >
