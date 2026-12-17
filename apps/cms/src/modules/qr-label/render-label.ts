@@ -47,7 +47,7 @@ function contour(x: number, y: number, w: number, [a, b, c, d]: [number, number,
 }
 
 /** Rounded "liquid" shape for one data module, joined to its neighbours. */
-function liquidCell(x: number, y: number, on: (x: number, y: number) => boolean) {
+export function liquidCell(x: number, y: number, on: (x: number, y: number) => boolean) {
   const neighbors = [on(x, y - 1), on(x + 1, y), on(x, y + 1), on(x - 1, y)]
   if (on(x, y)) {
     const radii = neighbors.map((v, i) => (v || neighbors[(i + 3) % 4] ? 0 : 0.43)) as [number, number, number, number]
@@ -69,7 +69,7 @@ function liquidCell(x: number, y: number, on: (x: number, y: number) => boolean)
 }
 
 /** Octagonal finder eye (outer ring, white gap, solid centre). */
-function finder(x: number, y: number, rotation: number) {
+export function finder(x: number, y: number, rotation: number) {
   let body = ''
   const rings: Array<[number, number, string]> = [
     [0, 7, 'currentColor'],

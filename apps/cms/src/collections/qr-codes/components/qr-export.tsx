@@ -6,6 +6,13 @@ import { useAuth, useSelection } from '@payloadcms/ui'
 import { selectedIds } from './_selected-ids'
 import styles from './qr-tools.module.css'
 
+type LabelVariant = 'premium' | 'compact'
+
+const VARIANTS: Array<{ id: LabelVariant; title: string; detail: string }> = [
+  { id: 'premium', title: 'لوکس', detail: 'برچسب ۶×۸ سانتی‌متر، قاب قرمز، با متن «قیمت و ویژگی‌های کالا»' },
+  { id: 'compact', title: 'فشرده', detail: 'برچسب ۴×۴ سانتی‌متر، فقط کد، بدون قاب و بدون متن (برای کالاهای غیرلوکس)' },
+]
+
 function canManageQrClient(user: unknown): boolean {
   if (!user || typeof user !== 'object') return false
   const u = user as Record<string, unknown>
@@ -27,6 +34,8 @@ export function QrExport() {
   const { selected, selectAll } = useSelection()
   const [countInput, setCountInput] = useState('10')
   const [store, setStore] = useState('')
+  const [picking, setPicking] = useState(false)
+  const [variant, setVariant] = useState<LabelVariant | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -37,7 +46,8 @@ export function QrExport() {
   const parsedCount = trimmedCount === '' ? Number.NaN : Number(trimmedCount)
   const isValidCount = Number.isInteger(parsedCount) && parsedCount >= 1 && parsedCount <= 500
   const isAllAvailable = selectAll === 'allAvailable'
-  const exportDisabled = busy || isAllAvailable || ids.length === 0 || ids.length > 500
+  const selectionInvalid = isAllAvailable || ids.length === 0 || ids.length > 500
+  const exportDisabled = busy || selectionInvalid
 
   async function generate() {
     if (!isValidCount) return
@@ -56,10 +66,11 @@ export function QrExport() {
   }
 
   async function exportZip() {
+    if (!variant) return
     setBusy(true); setMessage('')
     try {
       const response = await fetch('/api/qr-codes/export', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, variant }),
       })
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string }
@@ -76,6 +87,7 @@ export function QrExport() {
       link.click()
       link.remove()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      setPicking(false)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'دریافت خروجی ممکن نشد.')
     } finally { setBusy(false) }
@@ -97,11 +109,26 @@ export function QrExport() {
       </div>
       <div className={styles.divider} />
       <div className={styles.row}>
-        <button type="button" className="btn btn--style-secondary btn--size-medium" disabled={exportDisabled} onClick={() => void exportZip()}>
+        <button type="button" className="btn btn--style-secondary btn--size-medium" disabled={exportDisabled} onClick={() => { setVariant(null); setPicking(true) }}>
           دریافت خروجی QR (ZIP) — {ids.length.toLocaleString('fa-IR')} کد انتخاب‌شده
         </button>
         {isAllAvailable && <span className={styles.hint}>برای خروجی، ردیف‌ها را در همین صفحه انتخاب کنید (حداکثر ۵۰۰).</span>}
       </div>
+      {picking && !selectionInvalid && (
+        <fieldset className={styles.variants}>
+          <legend>{ids.length.toLocaleString('fa-IR')} برچسب با کدام طرح ساخته شود؟</legend>
+          {VARIANTS.map((option) => (
+            <label key={option.id} className={`${styles.variant} ${variant === option.id ? styles.variantActive : ''}`}>
+              <input type="radio" name="qr-variant" checked={variant === option.id} onChange={() => setVariant(option.id)} />
+              <span><strong>{option.title}</strong><small>{option.detail}</small></span>
+            </label>
+          ))}
+          <div className={styles.row}>
+            <button type="button" className="btn btn--style-primary btn--size-medium" disabled={busy || !variant} onClick={() => void exportZip()}>دریافت ZIP</button>
+            <button type="button" className="btn btn--style-secondary btn--size-medium" disabled={busy} onClick={() => setPicking(false)}>انصراف</button>
+          </div>
+        </fieldset>
+      )}
       {message && <p role="status" className={styles.message}>{message}</p>}
     </section>
   )

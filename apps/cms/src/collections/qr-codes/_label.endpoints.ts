@@ -1,7 +1,7 @@
 import { initTransaction, commitTransaction, killTransaction, type Endpoint, type PayloadRequest } from 'payload'
 import { getAdminUser } from '../../access/roles'
 import { labelZipStream } from '../../modules/qr-label/label-zip-stream'
-import { renderLabel } from '../../modules/qr-label/render-label'
+import { parseLabelVariant, renderLabelVariant, type LabelVariant } from '../../modules/qr-label/label-variant'
 import { labelUrl } from '../../modules/qr-label/label-url'
 import { canManageQr } from './_access'
 import { pickFreshTokens } from './_pick-tokens'
@@ -20,12 +20,14 @@ export function parseGenerateBody(body: unknown): { count: number; store: string
   return { count, store: trimmed || null }
 }
 
-export function parseExportBody(body: unknown): number[] | null {
+export function parseExportBody(body: unknown): { ids: number[]; variant: LabelVariant } | null {
   if (!body || typeof body !== 'object') return null
-  const { ids } = body as Record<string, unknown>
+  const { ids, variant } = body as Record<string, unknown>
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_COUNT) return null
   if (!ids.every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0 && id <= 2_147_483_647)) return null
-  return [...new Set(ids as number[])]
+  const parsedVariant = parseLabelVariant(variant)
+  if (!parsedVariant) return null
+  return { ids: [...new Set(ids as number[])], variant: parsedVariant }
 }
 
 export function zipEntryName(store: string | null | undefined, token: string): string {
@@ -52,8 +54,8 @@ export function acquireExportSlot(): (() => void) | null {
 
 const catalogUrl = () => process.env.CATALOG_URL ?? ''
 
-async function renderToken(token: string) {
-  return (await renderLabel(labelUrl(catalogUrl(), token))).png
+async function renderToken(token: string, variant: LabelVariant) {
+  return renderLabelVariant(labelUrl(catalogUrl(), token), variant)
 }
 
 const generate: Endpoint = {
@@ -95,8 +97,9 @@ const exportZip: Endpoint = {
   handler: async (req: PayloadRequest) => {
     if (!canManageQr(req)) return forbidden()
     if (!catalogUrl()) return bad('آدرس کاتالوگ تنظیم نشده است.', 500)
-    const ids = parseExportBody(await req.json?.().catch(() => undefined))
-    if (!ids) return bad(`شناسه‌ها معتبر نیست؛ حداکثر ${MAX_COUNT} کد در هر خروجی مجاز است.`)
+    const input = parseExportBody(await req.json?.().catch(() => undefined))
+    if (!input) return bad(`شناسه‌ها یا نوع برچسب معتبر نیست؛ حداکثر ${MAX_COUNT} کد در هر خروجی مجاز است.`)
+    const { ids, variant } = input
     const release = acquireExportSlot()
     if (!release) return bad('خروجی دیگری در حال ساخت است؛ چند لحظه بعد دوباره تلاش کنید.', 429)
     try {
@@ -110,14 +113,14 @@ const exportZip: Endpoint = {
       const entries = found.docs.map((doc) => ({ name: zipEntryName(doc.store, doc.token), token: doc.token }))
       const stamp = new Date().toISOString().slice(0, 10).replaceAll('-', '')
       return new Response(
-        labelZipStream(entries, renderToken, (error) => {
+        labelZipStream(entries, (token) => renderToken(token, variant), (error) => {
           release()
           if (error) req.payload.logger.error({ msg: 'QR export failed', error: error instanceof Error ? error.message : 'unknown' })
         }),
         {
           headers: {
             'Content-Type': 'application/zip',
-            'Content-Disposition': `attachment; filename="qr-labels-${stamp}.zip"`,
+            'Content-Disposition': `attachment; filename="qr-labels-${variant}-${stamp}.zip"`,
             'Cache-Control': 'private, no-store',
           },
         },
@@ -136,12 +139,15 @@ const preview: Endpoint = {
   handler: async (req: PayloadRequest) => {
     if (!getAdminUser(req.user)) return forbidden()
     if (!catalogUrl()) return bad('آدرس کاتالوگ تنظیم نشده است.', 500)
-    const id = Number(new URL(req.url ?? 'http://localhost').searchParams.get('id'))
+    const params = new URL(req.url ?? 'http://localhost').searchParams
+    const id = Number(params.get('id'))
+    const variant = parseLabelVariant(params.get('variant'))
+    if (!variant) return bad('نوع برچسب معتبر نیست.')
     if (!Number.isInteger(id) || id < 1 || id > 2_147_483_647) return bad('شناسه معتبر نیست.')
     const doc = await req.payload.findByID({ collection: 'qr-codes', id, depth: 0, req, overrideAccess: false }).catch(() => null)
     if (!doc) return bad('کد پیدا نشد.', 404)
     try {
-      return new Response((await renderToken(doc.token)) as unknown as ConstructorParameters<typeof Response>[0], {
+      return new Response((await renderToken(doc.token, variant)) as unknown as ConstructorParameters<typeof Response>[0], {
         headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, no-store' },
       })
     } catch (error) {

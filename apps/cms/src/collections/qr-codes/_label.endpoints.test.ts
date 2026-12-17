@@ -17,8 +17,9 @@ test('parseExportBody validates, de-duplicates and caps ids', () => {
   assert.equal(parseExportBody({ ids: [0] }), null)
   assert.equal(parseExportBody({ ids: [2_147_483_648] }), null)
   assert.equal(parseExportBody({ ids: [Number.MAX_SAFE_INTEGER + 1] }), null)
-  assert.deepEqual(parseExportBody({ ids: [2_147_483_647] }), [2_147_483_647])
-  assert.deepEqual(parseExportBody({ ids: [3, 3, 4] }), [3, 4])
+  assert.deepEqual(parseExportBody({ ids: [2_147_483_647] }), { ids: [2_147_483_647], variant: 'premium' })
+  assert.deepEqual(parseExportBody({ ids: [3, 3, 4], variant: 'compact' }), { ids: [3, 4], variant: 'compact' })
+  assert.equal(parseExportBody({ ids: [3], variant: 'huge' }), null)
 })
 
 test('zipEntryName is safe', () => {
