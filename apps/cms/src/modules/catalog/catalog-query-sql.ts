@@ -90,6 +90,8 @@ export function catalogQuerySQL(options: CatalogQuery) {
     oldest: 'p.created_at ASC, p.id ASC',
     cheapest: 'p.catalog_price ASC NULLS LAST, p.id ASC',
     expensive: 'p.catalog_price DESC NULLS LAST, p.id ASC',
+    most_stock: "COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC",
+    least_stock: "COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC",
   }[input.sort]
   const facetSQL = `json_build_object(
     'categories', COALESCE((SELECT json_agg(x ORDER BY x.name, x.id) FROM (WITH RECURSIVE ancestors AS (SELECT c.id,c.name,c.parent_id FROM categories c WHERE c.id IN (SELECT category_id FROM matching) UNION SELECT c.id,c.name,c.parent_id FROM categories c JOIN ancestors a ON a.parent_id=c.id) SELECT DISTINCT id,name FROM ancestors) x),'[]'::json),

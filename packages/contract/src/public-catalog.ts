@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { BlurCssSchema } from './media'
+import { CatalogSortSchema } from './catalog-sort'
 
 const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER)
 const ids = z.array(id).max(5000).default([])
@@ -10,13 +11,7 @@ export const CatalogStatusSchema = z.enum([
   'inquiry',
   'out_of_stock',
 ])
-export const PublicCatalogSortSchema = z.enum([
-  'default',
-  'newest',
-  'oldest',
-  'cheapest',
-  'expensive',
-])
+export const PublicCatalogSortSchema = CatalogSortSchema
 export const CATALOG_PRICE_CHANGE_THRESHOLD = 10
 
 export function normalizeCatalogSearch(value: string): string {

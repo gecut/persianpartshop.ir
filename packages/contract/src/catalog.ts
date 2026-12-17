@@ -10,16 +10,9 @@ import {
   StandardErrorDataSchema,
   createPaginatedResponseSchema,
 } from './common'
+import { CatalogSortSchema, gradeRank } from './catalog-sort'
 
-export const PRODUCT_GRADE_OPTIONS = [
-  { value: 'grade_1', label: 'درجه ۱' },
-  { value: 'grade_2', label: 'درجه ۲' },
-  { value: 'grade_3', label: 'درجه ۳' },
-  { value: 'grade_4', label: 'درجه ۴' },
-  { value: 'grade_d', label: 'گرید D' },
-  { value: 'grade_c', label: 'گرید C' },
-  { value: 'cg3', label: 'CG3' },
-] as const
+export * from './catalog-sort'
 
 export const PRODUCT_GLAZE_OPTIONS = [
   { value: 'matte', label: 'مات' },
@@ -178,10 +171,6 @@ export interface FamilyOrderKey {
   width: number | null
   height: number | null
   grade: string | null | undefined
-}
-const gradeRank = (grade: FamilyOrderKey['grade']) => {
-  const index = PRODUCT_GRADE_OPTIONS.findIndex((option) => option.value === grade)
-  return index < 0 ? Infinity : index
 }
 const nullsLast = (a: number | null, b: number | null) =>
   a === b ? 0 : a == null ? 1 : b == null ? -1 : a - b
@@ -650,7 +639,7 @@ export const CatalogBrowseInputSchema = z.object({
   category: z.string().nullable().default(null),
   inStock: z.boolean().default(false),
   supplyMode: z.boolean().default(false),
-  sort: z.enum(['default', 'cheapest', 'expensive', 'newest', 'oldest']).default('default'),
+  sort: CatalogSortSchema.default('default'),
 })
 export type CatalogBrowseInput = z.infer<typeof CatalogBrowseInputSchema>
 export const CatalogScopeOutputSchema = z.object({ scopeKey: z.string(), items: z.array(CatalogRecordSchema) })

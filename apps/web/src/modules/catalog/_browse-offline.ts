@@ -38,7 +38,9 @@ export function browseOffline(records: CatalogRecord[], filters: Omit<CatalogBro
   return matches.sort((a, b) => {
     const newest = () => Date.parse(b.createdAt) - Date.parse(a.createdAt) || Number(b.id) - Number(a.id)
     switch (filters.sort) {
-      case 'default': return names.compare(displayName(a), displayName(b)) || Number(a.id) - Number(b.id)
+      case 'default':
+      case 'most_stock':
+      case 'least_stock': return names.compare(displayName(a), displayName(b)) || Number(a.id) - Number(b.id)
       case 'newest': return newest()
       case 'oldest': return -newest()
       case 'cheapest': return a.finalCustomerPricePerSqm - b.finalCustomerPricePerSqm || newest()
