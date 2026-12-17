@@ -1,14 +1,19 @@
 import {
   PRODUCT_GLAZE_OPTIONS,
   PRODUCT_GRADE_OPTIONS,
+  compareCatalogDefault,
+  isSellableStock,
   normalizeDimensionName,
   type CatalogBrowseInput,
   type CatalogRecord,
 } from '@persianpart/contract'
 
-const names = new Intl.Collator('fa')
-
-const displayName = (record: CatalogRecord) => record.fullName?.trim() || record.name
+const orderKey = (record: CatalogRecord) => ({
+  id: record.id,
+  baseName: record.baseName?.trim() || record.name,
+  grade: record.grade,
+  fullName: record.fullName?.trim() || record.name,
+})
 
 export function browseOffline(records: CatalogRecord[], filters: Omit<CatalogBrowseInput, 'page'>) {
   const search = filters.search.trim().toLowerCase()
@@ -36,15 +41,17 @@ export function browseOffline(records: CatalogRecord[], filters: Omit<CatalogBro
       .some(value => value?.toLowerCase().includes(search))
   })
   return matches.sort((a, b) => {
+    const byDefault = () => compareCatalogDefault(orderKey(a), orderKey(b))
     const newest = () => Date.parse(b.createdAt) - Date.parse(a.createdAt) || Number(b.id) - Number(a.id)
+    const bySellable = () => Number(isSellableStock(b)) - Number(isSellableStock(a))
     switch (filters.sort) {
-      case 'default':
-      case 'most_stock':
-      case 'least_stock': return names.compare(displayName(a), displayName(b)) || Number(a.id) - Number(b.id)
+      case 'default': return byDefault()
       case 'newest': return newest()
       case 'oldest': return -newest()
-      case 'cheapest': return a.finalCustomerPricePerSqm - b.finalCustomerPricePerSqm || newest()
-      case 'expensive': return b.finalCustomerPricePerSqm - a.finalCustomerPricePerSqm || newest()
+      case 'cheapest': return a.finalCustomerPricePerSqm - b.finalCustomerPricePerSqm || byDefault()
+      case 'expensive': return b.finalCustomerPricePerSqm - a.finalCustomerPricePerSqm || byDefault()
+      case 'most_stock': return bySellable() || (isSellableStock(a) ? b.inventorySqm - a.inventorySqm : 0) || byDefault()
+      case 'least_stock': return bySellable() || (isSellableStock(a) ? a.inventorySqm - b.inventorySqm : 0) || byDefault()
     }
   })
 }

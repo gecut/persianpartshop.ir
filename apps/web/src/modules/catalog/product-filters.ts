@@ -4,14 +4,9 @@ import {
   parseAsBoolean,
   parseAsStringLiteral,
 } from 'nuqs'
+import { CATALOG_SORT_VALUES } from '@persianpart/contract'
 
-export const SORT_OPTIONS = [
-  'default',
-  'cheapest',
-  'expensive',
-  'newest',
-  'oldest',
-] as const
+export const SORT_OPTIONS = CATALOG_SORT_VALUES
 
 export type SortOption = (typeof SORT_OPTIONS)[number]
 

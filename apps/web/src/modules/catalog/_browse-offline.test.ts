@@ -19,7 +19,7 @@ test('offline search applies the online dimension, grade, tag and warehouse rule
   const filters = { ...defaultBrowseFilters, search: 'PP-', dimension: '60x120', grades: [grade.label], tags: ['مات'], inStock: true }
   expect(browseOffline(products, filters).map(record => record.id)).toEqual([1])
   expect(browseOffline(products, { ...filters, supplyMode: true }).map(record => record.id)).toEqual([2])
-  expect(browseOffline(products, { ...defaultBrowseFilters, sort: 'cheapest' }).map(record => record.id)).toEqual([3, 2, 1])
+  expect(browseOffline(products, { ...defaultBrowseFilters, sort: 'cheapest' }).map(record => record.id)).toEqual([1, 2, 3])
   expect(browseOffline(products, { ...defaultBrowseFilters, sort: 'default' }).map(record => record.id)).toEqual([1, 2, 3])
 })
 
@@ -51,4 +51,29 @@ test('offline search matches fullName, baseName, and name, and default sort pref
   expect(browseOffline(products, { ...defaultBrowseFilters, search: 'کلکته' }).map(record => record.id)).toEqual([1])
   expect(browseOffline(products, { ...defaultBrowseFilters, search: 'قدیم' }).map(record => record.id)).toEqual([1])
   expect(browseOffline(products, { ...defaultBrowseFilters, sort: 'default' }).map(record => record.id)).toEqual([2, 1])
+})
+
+test('default sorts by baseName then grade, not by the full name', () => {
+  const products = [
+    product(1, { name: 'الف سفید', baseName: 'الف', fullName: 'الف سفید', grade: 'grade_d' }),
+    product(2, { name: 'الف کرم', baseName: 'الف', fullName: 'الف کرم', grade: 'cg3' }),
+    product(3, { name: 'الف طوسی', baseName: 'الف', fullName: 'الف طوسی', grade: 'grade_1' }),
+    product(4, { name: 'آ', baseName: 'ب', fullName: 'آ', grade: 'grade_1' }),
+  ]
+  expect(browseOffline(products, { ...defaultBrowseFilters, sort: 'default' }).map(record => record.id)).toEqual([3, 2, 1, 4])
+})
+
+const stocked = [
+  product(1, { inventorySqm: 5, sqmPerCarton: 1.44 }),
+  product(2, { inventorySqm: 0, sqmPerCarton: 1.44 }),
+  product(3, { inventorySqm: 50, sqmPerCarton: 1.44 }),
+  product(4, { inventorySqm: 1, sqmPerCarton: 1.44 }),
+]
+
+test('most_stock puts the largest balance first and unsellable products last', () => {
+  expect(browseOffline(stocked, { ...defaultBrowseFilters, sort: 'most_stock' }).map(record => record.id)).toEqual([3, 1, 2, 4])
+})
+
+test('least_stock orders sellable products ascending and still puts unsellable ones last', () => {
+  expect(browseOffline(stocked, { ...defaultBrowseFilters, sort: 'least_stock' }).map(record => record.id)).toEqual([1, 3, 2, 4])
 })
