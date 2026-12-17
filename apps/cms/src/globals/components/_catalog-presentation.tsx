@@ -52,11 +52,13 @@ export function CatalogPresentation({
             value={settings.presentation.sort}
             choices={
               [
-                ['default', 'نام محصول'],
+                ['default', 'نام محصول و درجه کیفی'],
                 ['newest', 'جدیدترین'],
                 ['oldest', 'قدیمی‌ترین'],
                 ['cheapest', 'ارزان‌ترین'],
                 ['expensive', 'گران‌ترین'],
+                ['most_stock', 'بیشترین موجودی (فقط نمایش عددی)'],
+                ['least_stock', 'کمترین موجودی (فقط نمایش عددی)'],
               ] as const
             }
             onChange={([sort]) => group('presentation', { sort })}

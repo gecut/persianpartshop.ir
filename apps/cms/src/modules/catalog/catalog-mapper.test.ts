@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defaultCatalogSettings } from '@persianpart/contract/public-catalog'
 import type { Product } from '../../payload-types'
-import { mapPublicProduct, publicConfig, toFamilyOption } from './catalog-mapper'
+import { mapPublicProduct, publicConfig, publicSortVisibility, toFamilyOption } from './catalog-mapper'
 
 const product: Product = {
   id: 1,
@@ -208,4 +208,22 @@ test('mapPublicProduct uses fullName as name with fallback and maps glaze & thic
   assert.equal(invalidSpecs.name, product.name)
   assert.equal(invalidSpecs.glaze, null)
   assert.equal(invalidSpecs.thicknessMm, null)
+})
+
+test('public sort visibility shows stock sorts only in numeric stock mode', () => {
+  const settings = defaultCatalogSettings()
+  settings.pricing.showPrice = false
+  settings.stock.mode = 'status'
+  assert.deepEqual(publicSortVisibility(settings), { showPrice: false, showStock: false })
+  settings.stock.mode = 'numeric'
+  assert.deepEqual(publicSortVisibility(settings), { showPrice: false, showStock: true })
+})
+
+test('public config falls back to default when the admin stock sort is hidden', () => {
+  const settings = defaultCatalogSettings()
+  settings.presentation.sort = 'most_stock'
+  settings.stock.mode = 'status'
+  assert.equal(publicConfig(settings, null, null).sort, 'default')
+  settings.stock.mode = 'numeric'
+  assert.equal(publicConfig(settings, null, null).sort, 'most_stock')
 })

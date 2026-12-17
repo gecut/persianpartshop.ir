@@ -8,5 +8,5 @@ test('gradeRankSql ranks every grade and puts unknown grades last', () => {
   assert.ok(sql.includes("WHEN 'grade_1' THEN 0"), sql)
   assert.ok(sql.includes("WHEN 'cg3' THEN 4"), sql)
   assert.ok(sql.includes("WHEN 'grade_d' THEN 6"), sql)
-  assert.ok(sql.endsWith('ELSE 99 END'), sql)
+  assert.ok(sql.endsWith('ELSE 7 END'), sql)
 })

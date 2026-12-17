@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { CompiledCatalogPolicy } from './catalog-query-types'
 import { catalogQuerySQL } from './catalog-query-sql'
+import { gradeRankSql } from './grade-order-sql'
 
 test('catalogQuerySQL parameters familyId and wraps policy condition', () => {
   const policy: CompiledCatalogPolicy = {
@@ -89,7 +90,7 @@ test('catalogQuerySQL supports glaze filter, glazes facet, fullName search/sort,
   assert.ok(browseSql.params.some((param) => Array.isArray(param) && param.includes('matte') && param.includes('polish')))
   assert.ok(!browseSql.text.includes("'matte'"))
   assert.ok(browseSql.text.includes("COALESCE(NULLIF(p.full_name, ''), p.name)"))
-  assert.ok(browseSql.text.includes("ORDER BY COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC"))
+  assert.ok(browseSql.text.includes(`ORDER BY p.name ASC, ${gradeRankSql('p.grade')} ASC, COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC`))
   assert.ok(browseSql.text.includes('p.glaze::text AS glaze'))
   assert.ok(browseSql.text.includes('p.thickness_mm AS thickness_mm'))
   assert.ok(browseSql.text.includes("'glaze',glaze,'thicknessMm',thickness_mm"))
@@ -145,4 +146,19 @@ test('catalogQuerySQL casts color to ::text in facet, search, and color-filter c
   )
   assert.ok(!facetsSql.text.includes("color <> ''"))
   assert.ok(facetsSql.text.includes("COALESCE(p.color::text,'')"))
+})
+
+test('catalogQuerySQL stock sorts put available products first and break ties by default order', () => {
+  const policy: CompiledCatalogPolicy = {
+    clauses: [],
+    pricing: { showPrice: true, percentage: 0, roundingStep: 1, note: '' },
+    condition: { op: 'active' },
+  }
+  const byDefault = `p.name ASC, ${gradeRankSql('p.grade')} ASC, COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC`
+  const most = catalogQuerySQL({ policy, mode: 'browse', sort: 'most_stock' }).text
+  assert.ok(most.includes(`ORDER BY (p.catalog_status = 'available') DESC, p.catalog_quantity DESC, ${byDefault}`), most)
+  const least = catalogQuerySQL({ policy, mode: 'browse', sort: 'least_stock' }).text
+  assert.ok(least.includes(`ORDER BY (p.catalog_status = 'available') DESC, p.catalog_quantity ASC, ${byDefault}`), least)
+  const cheapest = catalogQuerySQL({ policy, mode: 'browse', sort: 'cheapest' }).text
+  assert.ok(cheapest.includes(`ORDER BY p.catalog_price ASC NULLS LAST, ${byDefault}`), cheapest)
 })

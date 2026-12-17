@@ -1,4 +1,5 @@
 import type { CatalogPredicate, CatalogQuery } from './catalog-query-types'
+import { gradeRankSql } from './grade-order-sql'
 
 export function catalogQuerySQL(options: CatalogQuery) {
   const input = {
@@ -84,14 +85,15 @@ export function catalogQuerySQL(options: CatalogQuery) {
   if (input.familyId != null) {
     target += ` AND p.family_id = ${param(input.familyId)}::bigint`
   }
+  const byDefault = `p.name ASC, ${gradeRankSql('p.grade')} ASC, COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC`
   const sort = {
-    default: "COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC",
+    default: byDefault,
     newest: 'p.created_at DESC, p.id DESC',
     oldest: 'p.created_at ASC, p.id ASC',
-    cheapest: 'p.catalog_price ASC NULLS LAST, p.id ASC',
-    expensive: 'p.catalog_price DESC NULLS LAST, p.id ASC',
-    most_stock: "COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC",
-    least_stock: "COALESCE(NULLIF(p.full_name, ''), p.name) ASC, p.id ASC",
+    cheapest: `p.catalog_price ASC NULLS LAST, ${byDefault}`,
+    expensive: `p.catalog_price DESC NULLS LAST, ${byDefault}`,
+    most_stock: `(p.catalog_status = 'available') DESC, p.catalog_quantity DESC, ${byDefault}`,
+    least_stock: `(p.catalog_status = 'available') DESC, p.catalog_quantity ASC, ${byDefault}`,
   }[input.sort]
   const facetSQL = `json_build_object(
     'categories', COALESCE((SELECT json_agg(x ORDER BY x.name, x.id) FROM (WITH RECURSIVE ancestors AS (SELECT c.id,c.name,c.parent_id FROM categories c WHERE c.id IN (SELECT category_id FROM matching) UNION SELECT c.id,c.name,c.parent_id FROM categories c JOIN ancestors a ON a.parent_id=c.id) SELECT DISTINCT id,name FROM ancestors) x),'[]'::json),

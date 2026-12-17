@@ -1,10 +1,10 @@
-import { BlurCssSchema, mediaUrl } from '@persianpart/contract'
+import { BlurCssSchema, effectiveCatalogSort, mediaUrl } from '@persianpart/contract'
 import {
   PublicCatalogConfigSchema,
   PublicCatalogProductSchema,
   PublicCatalogFamilyOptionSchema,
 } from '@persianpart/contract/public-catalog'
-import type { CatalogMedia } from '@persianpart/contract'
+import type { CatalogMedia, CatalogSortVisibility } from '@persianpart/contract'
 import type {
   CatalogSettings,
   PublicCatalogProduct,
@@ -54,6 +54,10 @@ function publicPhoto(media: Media | number | null | undefined, withBlur = false)
     ...(blur?.success ? { blurCSS: blur.data } : {}),
   }
 }
+/** Public visitors see price sorts only with prices shown and stock sorts only with numeric stock. */
+export function publicSortVisibility(settings: CatalogSettings): CatalogSortVisibility {
+  return { showPrice: settings.pricing.showPrice, showStock: settings.stock.mode === 'numeric' }
+}
 export function publicConfig(
   settings: CatalogSettings,
   fallback: Media | null,
@@ -67,11 +71,7 @@ export function publicConfig(
     showPrice: settings.pricing.showPrice,
     stockMode: settings.stock.mode,
     watermark: settings.presentation.watermark,
-    sort:
-      !settings.pricing.showPrice &&
-      ['cheapest', 'expensive'].includes(settings.presentation.sort)
-        ? 'default'
-        : settings.presentation.sort,
+    sort: effectiveCatalogSort(settings.presentation.sort, publicSortVisibility(settings)),
     shareTitle: settings.sharing.title,
     shareDescription: settings.sharing.description,
     shareImage: publicPhoto(share),

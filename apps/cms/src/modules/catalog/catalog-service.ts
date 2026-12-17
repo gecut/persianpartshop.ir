@@ -10,12 +10,13 @@ import {
   type PublicCatalogFamilyOption,
 } from '@persianpart/contract/public-catalog'
 import type { Media, Product, ProductsSelect } from '../../payload-types'
+import { effectiveCatalogSort } from '@persianpart/contract'
 import {
   compilePolicy,
   applyVisitorFilters,
   hasEmptyCriteria,
 } from './catalog-policy'
-import { mapPublicProduct, publicConfig, toFamilyOption } from './catalog-mapper'
+import { mapPublicProduct, publicConfig, publicSortVisibility, toFamilyOption } from './catalog-mapper'
 import { resolveQr } from './catalog-qr'
 import { catalogQuerySQL } from './catalog-query-sql'
 import { relationId } from '../../lib/relation-id'
@@ -159,10 +160,9 @@ export function createCatalogService(req: PayloadRequest) {
     const { settings, revision } = await loadSettings()
     if (
       (!settings.pricing.showPrice &&
-        (input.minPrice != null ||
-          input.maxPrice != null ||
-          input.sort === 'cheapest' ||
-          input.sort === 'expensive')) ||
+        (input.minPrice != null || input.maxPrice != null)) ||
+      (input.sort != null &&
+        effectiveCatalogSort(input.sort, publicSortVisibility(settings)) !== input.sort) ||
       (settings.stock.mode === 'hidden' && input.inStock)
     ) {
       throw new APIError('این فیلتر در کاتالوگ فعال نیست.', 400)
