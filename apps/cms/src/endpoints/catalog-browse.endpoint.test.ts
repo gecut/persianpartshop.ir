@@ -59,3 +59,30 @@ test('catalogBrowseQuery omits color and search predicates when filters are empt
   assert.ok(!result.text.includes('p.color'))
   assert.ok(!result.text.includes('LIKE'))
 })
+
+const orderBy = (text: string) => text.slice(text.lastIndexOf('ORDER BY '), text.lastIndexOf(' LIMIT '))
+
+test('catalogBrowseQuery default order is base name, grade, display name, id', () => {
+  assert.equal(
+    orderBy(catalogBrowseQuery(baseInput).text),
+    'ORDER BY p.name ASC, p.grade_rank ASC, p.display_name ASC, p.id ASC',
+  )
+})
+
+test('catalogBrowseQuery most_stock orders sellable first then quantity desc', () => {
+  const order = orderBy(catalogBrowseQuery({ ...baseInput, sort: 'most_stock' }).text)
+  assert.ok(order.startsWith('ORDER BY p.sellable DESC, p.stock DESC, '), order)
+  assert.ok(order.endsWith('p.id ASC'), order)
+})
+
+test('catalogBrowseQuery least_stock orders quantity asc', () => {
+  const order = orderBy(catalogBrowseQuery({ ...baseInput, sort: 'least_stock' }).text)
+  assert.ok(order.startsWith('ORDER BY p.sellable DESC, p.stock ASC, '), order)
+})
+
+test('catalogBrowseQuery price sorts break ties with the default order', () => {
+  assert.equal(
+    orderBy(catalogBrowseQuery({ ...baseInput, sort: 'cheapest' }).text),
+    'ORDER BY p.price ASC, p.name ASC, p.grade_rank ASC, p.display_name ASC, p.id ASC',
+  )
+})

@@ -2,6 +2,7 @@ import type { Endpoint } from 'payload'
 import { z } from 'zod'
 import { CatalogBrowseInputSchema, PRODUCT_GLAZE_OPTIONS, PRODUCT_GRADE_OPTIONS, normalizeDimensionName } from '@persianpart/contract'
 import { getAdminUser } from '../access/roles'
+import { gradeRankSql } from '../modules/catalog/grade-order-sql'
 
 export const InternalCatalogBrowseSchema = CatalogBrowseInputSchema.extend({
   allowedCategoryIds: z.array(z.number().int().positive()),
@@ -35,17 +36,31 @@ export function catalogBrowseQuery(input: z.infer<typeof InternalCatalogBrowseSc
   }
   if (input.tags.length) conditions.push(`EXISTS (SELECT 1 FROM products_rels r JOIN tags t ON t.id=r.tags_id WHERE r.parent_id=p.id AND r.path='tags' AND t.name=ANY(${param(input.tags)}::text[]))`)
   const displayName = `COALESCE(NULLIF(p.full_name, ''), p.name)`
+  const sellable = `EXISTS (SELECT 1 FROM warehouse_stock s JOIN warehouses w ON w.id=s.warehouse_id WHERE s.product_id=p.id AND s.is_active=true AND w.is_active=true AND w.stock_mode='exact' AND s.inventory_sqm > 0 AND (p.product_type='other' OR s.inventory_sqm >= p.sqm_per_carton))`
   if (input.search.trim()) {
     const pattern = param(`%${input.search.trim().toLowerCase().replace(/[\\%_]/g, '\\$&')}%`)
     conditions.push(`(lower(${displayName}) LIKE ${pattern} OR lower(p.sku) LIKE ${pattern} OR lower(COALESCE(b.name,'پرشین پارت')) LIKE ${pattern} OR lower(COALESCE(p.color::text,'استاندارد')) LIKE ${pattern} OR lower(${dimension}) LIKE ${pattern} OR EXISTS (SELECT 1 FROM products_rels r JOIN tags t ON t.id=r.tags_id WHERE r.parent_id=p.id AND r.path='tags' AND lower(t.name) LIKE ${pattern}))`)
   }
   if (input.supplyMode) conditions.push(`EXISTS (SELECT 1 FROM warehouse_stock s JOIN warehouses w ON w.id=s.warehouse_id WHERE s.product_id=p.id AND s.is_active=true AND w.is_active=true AND w.stock_mode='inquiry')`)
-  else if (input.inStock) conditions.push(`EXISTS (SELECT 1 FROM warehouse_stock s JOIN warehouses w ON w.id=s.warehouse_id WHERE s.product_id=p.id AND s.is_active=true AND w.is_active=true AND w.stock_mode='exact' AND s.inventory_sqm > 0 AND (p.product_type='other' OR s.inventory_sqm >= p.sqm_per_carton))`)
+  else if (input.inStock) conditions.push(sellable)
   const price = `ROUND(COALESCE(p.base_price_per_sqm,0) * (1 + ${param(input.markupPercent)}::numeric/100))`
-  const order = input.sort === 'cheapest' ? `${price} ASC, p.created_at DESC, p.id DESC` : input.sort === 'expensive' ? `${price} DESC, p.created_at DESC, p.id DESC` : input.sort === 'oldest' ? 'p.created_at ASC, p.id ASC' : input.sort === 'newest' ? 'p.created_at DESC, p.id DESC' : 'p.name ASC, p.id ASC'
+  const byDefault = 'p.name ASC, p.grade_rank ASC, p.display_name ASC, p.id ASC'
+  const order = {
+    default: byDefault,
+    cheapest: `p.price ASC, ${byDefault}`,
+    expensive: `p.price DESC, ${byDefault}`,
+    most_stock: `p.sellable DESC, p.stock DESC, ${byDefault}`,
+    least_stock: `p.sellable DESC, p.stock ASC, ${byDefault}`,
+    newest: 'p.created_at DESC, p.id DESC',
+    oldest: 'p.created_at ASC, p.id ASC',
+  }[input.sort]
+  // Correlated stock lookups only when a stock sort needs them.
+  const stockColumns = input.sort === 'most_stock' || input.sort === 'least_stock'
+    ? `, COALESCE((SELECT MAX(s.inventory_sqm) FROM warehouse_stock s JOIN warehouses w ON w.id=s.warehouse_id WHERE s.product_id=p.id AND s.is_active=true AND w.is_active=true AND w.stock_mode='exact'),0) AS stock, ${sellable} AS sellable`
+    : ''
   const limit = param(input.limit)
   const offset = param((input.page - 1) * input.limit)
-  return { text: `WITH matching AS (SELECT p.id, ${displayName} AS name, p.created_at, ${price} AS price FROM products p LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id LEFT JOIN dimensions d ON d.id=p.dimension_id WHERE ${conditions.join(' AND ')}) SELECT id, COUNT(*) OVER()::int AS total FROM matching p ORDER BY ${order.replaceAll(price, 'p.price')} LIMIT ${limit} OFFSET ${offset}`, params }
+  return { text: `WITH matching AS (SELECT p.id, p.name AS name, ${displayName} AS display_name, ${gradeRankSql('p.grade')} AS grade_rank, p.created_at, ${price} AS price${stockColumns} FROM products p LEFT JOIN brands b ON b.id=p.brand_id LEFT JOIN categories c ON c.id=p.category_id LEFT JOIN dimensions d ON d.id=p.dimension_id WHERE ${conditions.join(' AND ')}) SELECT id, COUNT(*) OVER()::int AS total FROM matching p ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}`, params }
 }
 
 export const catalogBrowseEndpoint: Endpoint = {
