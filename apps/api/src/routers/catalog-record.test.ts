@@ -329,4 +329,28 @@ describe('catalog.list and catalog.browse filters and projection', () => {
       { id: 6, code: 'W6', name: 'انبار کارخانه یزد' },
     ])
   })
+
+  const postedSort = async (input: Record<string, unknown>, hideExactStock = false) => {
+    let postedBody: Record<string, unknown> | undefined
+    fetchSpy.mockImplementation(async (_input, init) => {
+      postedBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+      return Response.json({ ids: [], total: 0 })
+    })
+    findSpy.mockImplementation(async () => ({ docs: [], hasNextPage: false }))
+    const context = { ...authedContext, accountDocument: { ...(authedContext as unknown as { accountDocument: object }).accountDocument, hideExactStock } } as unknown as Context
+    await call(catalog.browse, { page: 1, limit: 24, ...input }, { context })
+    return postedBody?.sort
+  }
+
+  test('catalog.browse forwards a stock sort for a user who sees stock', async () => {
+    expect(await postedSort({ sort: 'most_stock' })).toBe('most_stock')
+  })
+
+  test('catalog.browse ignores a stock sort for a user with hidden stock', async () => {
+    expect(await postedSort({ sort: 'most_stock' }, true)).toBe('default')
+  })
+
+  test('catalog.browse ignores a stock sort in supply mode', async () => {
+    expect(await postedSort({ sort: 'least_stock', supplyMode: true })).toBe('default')
+  })
 })

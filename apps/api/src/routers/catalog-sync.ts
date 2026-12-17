@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { CatalogRecordSchema, CatalogSyncCursorSchema } from '@persianpart/contract'
+import { CatalogRecordSchema, CatalogSyncCursorSchema, effectiveCatalogSort } from '@persianpart/contract'
 import type { CatalogRecord } from '@persianpart/contract'
 import type { Product, ProductsSelect } from '@persianpart/cms/types'
 import type { Context } from '../rpc/context'
@@ -72,7 +72,7 @@ const browse = authed.catalog.browse.handler(async ({ input, context }) => {
   const cmsUrl = process.env.CMS_API_URL || `${(process.env.CMS_URL || 'http://localhost:5174').replace(/\/+$/, '')}/api`
   const response = await fetch(`${cmsUrl}/catalog-browse`, { method: 'POST', signal: context.req.signal,
     headers: { 'Content-Type': 'application/json', Authorization: `admins API-Key ${process.env.CMS_API_KEY || 'persianpart_dev_api_key_2026'}` },
-    body: JSON.stringify({ ...input, allowedCategoryIds: scope.permissions.allowedCategoryIds, markupPercent: scope.permissions.markupPercent }),
+    body: JSON.stringify({ ...input, sort: effectiveCatalogSort(input.sort, { showPrice: true, showStock: !scope.permissions.hideExactStock && !input.supplyMode }), allowedCategoryIds: scope.permissions.allowedCategoryIds, markupPercent: scope.permissions.markupPercent }),
   })
   if (!response.ok) throw new ORPCError('SERVICE_UNAVAILABLE', { message: 'دریافت کاتالوگ ممکن نشد.' })
   const result = z.object({ ids: z.array(z.number().int().positive()), total: z.number().nonnegative() }).parse(await response.json())
