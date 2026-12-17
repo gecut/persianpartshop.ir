@@ -4,7 +4,7 @@ import {
   PublicCatalogProductSchema,
   PublicCatalogFamilyOptionSchema,
 } from '@persianpart/contract/public-catalog'
-import type { CatalogMedia, CatalogSortVisibility } from '@persianpart/contract'
+import type { CatalogMedia, CatalogSort, CatalogSortVisibility } from '@persianpart/contract'
 import type {
   CatalogSettings,
   PublicCatalogProduct,
@@ -57,6 +57,10 @@ function publicPhoto(media: Media | number | null | undefined, withBlur = false)
 /** Public visitors see price sorts only with prices shown and stock sorts only with numeric stock. */
 export function publicSortVisibility(settings: CatalogSettings): CatalogSortVisibility {
   return { showPrice: settings.pricing.showPrice, showStock: settings.stock.mode === 'numeric' }
+}
+/** Sort applied to a public browse: a hidden visitor or admin sort becomes `default` instead of failing. */
+export function publicBrowseSort(settings: CatalogSettings, sort: CatalogSort | undefined): CatalogSort {
+  return effectiveCatalogSort(sort ?? settings.presentation.sort, publicSortVisibility(settings))
 }
 export function publicConfig(
   settings: CatalogSettings,

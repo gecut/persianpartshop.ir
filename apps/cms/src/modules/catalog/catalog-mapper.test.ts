@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defaultCatalogSettings } from '@persianpart/contract/public-catalog'
 import type { Product } from '../../payload-types'
-import { mapPublicProduct, publicConfig, publicSortVisibility, toFamilyOption } from './catalog-mapper'
+import { mapPublicProduct, publicBrowseSort, publicConfig, publicSortVisibility, toFamilyOption } from './catalog-mapper'
 
 const product: Product = {
   id: 1,
@@ -226,4 +226,17 @@ test('public config falls back to default when the admin stock sort is hidden', 
   assert.equal(publicConfig(settings, null, null).sort, 'default')
   settings.stock.mode = 'numeric'
   assert.equal(publicConfig(settings, null, null).sort, 'most_stock')
+})
+
+test('public browse sort falls back to default for a hidden visitor sort instead of failing', () => {
+  const settings = defaultCatalogSettings()
+  settings.stock.mode = 'status'
+  settings.pricing.showPrice = false
+  assert.equal(publicBrowseSort(settings, 'most_stock'), 'default')
+  assert.equal(publicBrowseSort(settings, 'expensive'), 'default')
+  assert.equal(publicBrowseSort(settings, undefined), 'default')
+  settings.stock.mode = 'numeric'
+  assert.equal(publicBrowseSort(settings, 'least_stock'), 'least_stock')
+  settings.presentation.sort = 'newest'
+  assert.equal(publicBrowseSort(settings, undefined), 'newest')
 })
