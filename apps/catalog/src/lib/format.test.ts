@@ -8,7 +8,6 @@ import {
   formatThicknessMm,
   hasColorInName,
   hasDimensionInName,
-  sortGlazeValues,
 } from './format'
 
 test('formatProductName prefers non-empty fullName and falls back to name', () => {
@@ -79,10 +78,3 @@ test('hasColorInName detects normalized color inside fullName', () => {
   assert.equal(hasColorInName('کلکته مات', 'سفید'), false)
 })
 
-test('sortGlazeValues orders glazes by @persianpart/contract canonical order', () => {
-  assert.deepEqual(sortGlazeValues(['glossy', 'matte', 'polish']), [
-    'matte',
-    'polish',
-    'glossy',
-  ])
-})

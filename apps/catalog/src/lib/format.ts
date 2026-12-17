@@ -2,7 +2,6 @@ import {
   glazeLabel,
   normalizeProductColor,
   PRODUCT_COLOR_OPTIONS,
-  PRODUCT_GLAZE_OPTIONS,
   PRODUCT_GRADE_OPTIONS,
 } from '@persianpart/contract'
 import { normalizeCatalogSearch } from '@persianpart/contract/public-catalog'
@@ -106,18 +105,6 @@ export function formatThicknessMm(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value) || value <= 0) return ''
   const rounded = Math.round(value * 100) / 100
   return `${toPersianDigits(rounded)} میلی\u200Cمتر`
-}
-
-export function sortGlazeValues(values: readonly string[]): string[] {
-  const rank = (glaze: string) => {
-    const index = PRODUCT_GLAZE_OPTIONS.findIndex(
-      (option) => option.value === glaze,
-    )
-    return index < 0 ? Number.POSITIVE_INFINITY : index
-  }
-  return [...values].sort(
-    (a, b) => rank(a) - rank(b) || formatGlaze(a).localeCompare(formatGlaze(b), 'fa'),
-  )
 }
 
 function normalizeDimensionText(value: string): string {

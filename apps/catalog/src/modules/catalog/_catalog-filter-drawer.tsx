@@ -8,13 +8,10 @@ import type {
   PublicCatalogPage,
 } from '@persianpart/contract/public-catalog'
 import { setCatalogSearch } from '@/lib/catalog-search'
-import {
-  formatColor,
-  formatGlaze,
-  sortGlazeValues,
-  toPersianDigits,
-} from '@/lib/format'
+import { formatColor, toPersianDigits } from '@/lib/format'
 import { FilterSelect } from './_filter-select'
+import { GlazeChips } from './_glaze-chips'
+import { SortOptions } from './_sort-options'
 
 type CatalogFilterDrawerProps = {
   open: boolean
@@ -22,13 +19,6 @@ type CatalogFilterDrawerProps = {
   input: PublicCatalogBrowseInput
   page: PublicCatalogPage
 }
-const sorts = [
-  { id: 'default', label: 'پیش‌فرض' },
-  { id: 'cheapest', label: 'ارزان‌ترین' },
-  { id: 'expensive', label: 'گران‌ترین' },
-  { id: 'newest', label: 'جدیدترین' },
-  { id: 'oldest', label: 'قدیمی‌ترین' },
-]
 export function CatalogFilterDrawer({
   open,
   onClose,
@@ -104,15 +94,12 @@ export function CatalogFilterDrawer({
                 </Switch>
               </div>
             )}
-            <FilterSelect
-              label="مرتب‌سازی بر اساس"
-              selected={[input.sort ?? config.sort]}
-              options={sorts.filter(
-                (option) =>
-                  config.showPrice ||
-                  !['cheapest', 'expensive'].includes(option.id),
-              )}
-              onChange={(ids) => setCatalogSearch('sort', ids[0] ?? 'default')}
+            <SortOptions
+              sort={input.sort ?? config.sort}
+              visibility={{
+                showPrice: config.showPrice,
+                showStock: config.stockMode === 'numeric',
+              }}
             />
             <FilterSelect
               label="ابعاد کاشی و سرامیک"
@@ -177,6 +164,7 @@ export function CatalogFilterDrawer({
                 </div>
               </div>
             )}
+            <GlazeChips facetGlazes={facets.glazes} selected={input.glazes} />
             <details className="space-y-3">
               <summary className="text-xs font-bold text-foreground cursor-pointer py-2">
                 فیلترهای بیشتر
@@ -222,20 +210,6 @@ export function CatalogFilterDrawer({
                     multiple
                     onChange={(values) =>
                       setCatalogSearch('colors', values.join(','))
-                    }
-                  />
-                )}
-                {!!facets.glazes.length && (
-                  <FilterSelect
-                    label="نوع لعاب"
-                    selected={input.glazes}
-                    options={sortGlazeValues(facets.glazes).map((value) => ({
-                      id: value,
-                      label: formatGlaze(value),
-                    }))}
-                    multiple
-                    onChange={(values) =>
-                      setCatalogSearch('glazes', values.join(','))
                     }
                   />
                 )}
