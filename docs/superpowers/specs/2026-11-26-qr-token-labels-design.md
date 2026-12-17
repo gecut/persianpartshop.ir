@@ -29,6 +29,9 @@ Printed on white plexiglass, cut by the print shop. The artwork is one opaque PN
 - **Verified:** decodes with two independent decoders (jsQR, ZXing) at full size, at 3 cm and 2 cm sticker width, with blur, grayscale, ±8° rotation, perspective, JPEG Q60, dimming and noise. jsQR alone fails on the 2400-px original for an unrelated library reason (it passes at ≤1800 px); ZXing passes at every size. **Not yet verified:** physical print on plexiglass, real phones in dim shop light, UV ink spread.
 - **Rejected alternatives (history):** framed variants with banners and logo (too busy); centre emblem logo (failed to scan with some masks and was too small to see); darker red `#820b12` (looked dead); 60×74 mm label (superseded by the exact 60×80 requirement).
 
+### 3.1 Compact variant (non-luxury products)
+Chosen at export time (the admin asks which design to use; there is no default). Same token and URL, different artwork: **40 mm × 40 mm = 1600 × 1600 px**, no caption and no frame. Margin is **4 mm on every side**; the code fills the remaining 32 mm (33×33 modules at EC level H, ≈ 0.97 mm per module). Red octagonal eyes and black liquid data as on the premium label. Renderer: `apps/cms/src/modules/qr-label/render-compact-label.ts`; selection: `label-variant.ts`. Verified by jsQR and ZXing on synthetic degradations only; **physical print not yet verified** (module is under 1 mm).
+
 ## 4. Goals, non-goals, anti-goals
 - **Goals:** re-bindable many-to-one tokens, search + detail in the admin, print-ready PNG ZIP, complete removal of the old scan system, a data migration that cannot corrupt existing data.
 - **Non-goals:** scan analytics, per-store reports, vector/PDF output, a bridge for old labels, a human-readable product code scheme.
