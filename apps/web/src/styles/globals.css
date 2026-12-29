@@ -531,13 +531,20 @@ h6 {
   opacity: 0.85 !important;
 }
 
+/* Proforma paper colors. The brand red is dark enough to print as near-black on mono printers. */
+.proforma-print-sheet {
+  --proforma-brand: #8a0f1a;
+  --proforma-tint: #faf3f2;
+  --proforma-rule: #bd7d84;
+}
+
 /* --------------------------------------------------------------------------
    PRINT STYLES FOR OFFICIAL A5 PROFORMA INVOICE
    -------------------------------------------------------------------------- */
 @media print {
   @page {
     size: A5 portrait;
-    margin: 8mm;
+    margin: 10mm 9mm;
   }
 
   html,
@@ -589,7 +596,7 @@ h6 {
     display: none !important;
   }
 
-  /* 5. Printable A5 invoice sheet container reset (@page supplies 8mm margins) */
+  /* 5. Printable A5 invoice sheet container reset (@page supplies the margins) */
   #printable-invoice,
   .proforma-print-sheet {
     display: block !important;
@@ -603,6 +610,12 @@ h6 {
     background: var(--background) !important;
     border-radius: 0 !important;
     font-size: 9pt !important;
+  }
+
+  /* Close the rounded items frame on every printed page. */
+  .proforma-items {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   #printable-invoice thead,

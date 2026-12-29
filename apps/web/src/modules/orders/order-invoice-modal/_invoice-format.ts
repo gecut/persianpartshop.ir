@@ -4,10 +4,14 @@ const quantityFormatter = new Intl.NumberFormat('fa-IR', {
   maximumFractionDigits: 2,
 })
 
-const dateTimeFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+const dateFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'Asia/Tehran',
+})
+
+const timeFormatter = new Intl.DateTimeFormat('fa-IR', {
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
@@ -18,10 +22,18 @@ export function formatInvoiceQuantity(value: number): string {
   return quantityFormatter.format(value)
 }
 
-export function formatInvoiceDateTime(date: Date | string): string {
+function formatWith(formatter: Intl.DateTimeFormat, date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date
-  if (Number.isNaN(d.getTime())) return '—'
-  return dateTimeFormatter.format(d).replace(', ', '، ')
+  return Number.isNaN(d.getTime()) ? '—' : formatter.format(d)
+}
+
+/** Jalali issue or expiry day in Tehran, e.g. «۹ دی ۱۴۰۵». */
+export function formatInvoiceDate(date: Date | string): string {
+  return formatWith(dateFormatter, date)
+}
+
+export function formatInvoiceTime(date: Date | string): string {
+  return formatWith(timeFormatter, date)
 }
 
 export function invoiceValidUntil(createdAt: string): Date {

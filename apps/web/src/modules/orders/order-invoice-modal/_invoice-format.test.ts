@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { formatInvoiceDateTime, formatInvoiceQuantity, invoiceValidUntil, tomanToPersianWords } from './_invoice-format'
+import { formatInvoiceDate, formatInvoiceQuantity, formatInvoiceTime, invoiceValidUntil, tomanToPersianWords } from './_invoice-format'
 
 describe('formatInvoiceQuantity', () => {
   test('uses Persian decimal separator', () => expect(formatInvoiceQuantity(40.32)).toBe('۴۰٫۳۲'))
@@ -8,11 +8,17 @@ describe('formatInvoiceQuantity', () => {
   test('rounds to 2 decimals', () => expect(formatInvoiceQuantity(2.456)).toBe('۲٫۴۶'))
 })
 
-describe('formatInvoiceDateTime', () => {
-  test('Jalali, Tehran time, Persian comma', () =>
-    expect(formatInvoiceDateTime('2026-11-24T09:42:00.000Z')).toBe('۱۴۰۵/۰۹/۰۳، ۱۳:۱۲'))
-  test('returns em-dash for invalid date', () =>
-    expect(formatInvoiceDateTime('not-a-date')).toBe('—'))
+describe('formatInvoiceDate and formatInvoiceTime', () => {
+  test('Jalali day and 24-hour time in Tehran', () => {
+    expect(formatInvoiceDate('2026-11-24T09:42:00.000Z')).toBe('۳ آذر ۱۴۰۵')
+    expect(formatInvoiceTime('2026-11-24T09:42:00.000Z')).toBe('۱۳:۱۲')
+  })
+  test('uses the Tehran day after UTC evening', () =>
+    expect(formatInvoiceDate('2026-11-24T21:00:00.000Z')).toBe('۴ آذر ۱۴۰۵'))
+  test('returns em-dash for invalid date', () => {
+    expect(formatInvoiceDate('not-a-date')).toBe('—')
+    expect(formatInvoiceTime('not-a-date')).toBe('—')
+  })
 })
 
 describe('invoiceValidUntil', () => {

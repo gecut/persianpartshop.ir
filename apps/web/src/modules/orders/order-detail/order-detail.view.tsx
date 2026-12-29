@@ -202,7 +202,7 @@ export function OrderDetailView() {
             onConfirm={handleCancel}
           />
 
-          {/* Official Printable Pre-Invoice Modal (Not available for cancelled orders) */}
+          {/* Printable Pre-Invoice Modal (Not available for cancelled orders) */}
           {!isCancelled && (
             <OrderInvoiceModal
               savedAt={detailQuery.savedAt}

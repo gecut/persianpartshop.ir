@@ -56,7 +56,7 @@ export function InvoiceActionBar({
           </Button>
           <div className="flex flex-col min-w-0">
             <span className="text-xs font-extrabold text-foreground truncate">
-              پیش‌فاکتور رسمی (A5)
+              پیش‌فاکتور (A5)
             </span>
             <span className="text-[11px] text-muted truncate">
               شماره <bdi dir="ltr">{formattedInvoiceNumber}</bdi>
