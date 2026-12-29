@@ -8,15 +8,10 @@ import {
   type ProformaOrderItemInput,
 } from '../../modules/proforma-pdf/render-proforma'
 import type { Dimension, Order, Product, User } from '../../payload-types'
+import { isCancelledOrderStatus } from './_cancelled-status'
 
 const MAX_PG_INT = 2_147_483_647
 const ALLOWED_ROLES = new Set<string>(['superadmin', 'manager', 'support', 'service'])
-const CANCELLED_ORDER_STATUSES = new Set<string>([
-  'cancel',
-  'cancelled',
-  'cancelled_by_customer',
-  'cancelled_by_admin',
-])
 
 type OrderItemWithExtras = Order['items'][number] & {
   dimension?: unknown
@@ -242,7 +237,7 @@ export async function handleProformaPdfRequest(req: PayloadRequest): Promise<Res
     return Response.json({ error: 'سفارش یافت نشد.' }, { status: 404 })
   }
 
-  if (typeof orderDoc.status === 'string' && CANCELLED_ORDER_STATUSES.has(orderDoc.status)) {
+  if (isCancelledOrderStatus(orderDoc.status)) {
     return Response.json(
       { error: 'سفارش لغو شده فاقد پیش‌فاکتور معتبر است.' },
       { status: 409 },
