@@ -18,6 +18,9 @@ export const Orders: CollectionConfig = {
     defaultColumns: ['trackingNumber', 'user', 'warehouse', 'status', 'finalTotal', 'createdAt'],
     group: 'سفارش و تأمین',
     description: 'فهرست و وضعیت سفارشات.',
+    components: {
+      edit: { beforeDocumentControls: ['/collections/orders/components/proforma-actions#ProformaActions'] },
+    },
   },
   access: {
     read: isSalesManager,

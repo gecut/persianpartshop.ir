@@ -27,6 +27,7 @@ import { ProductPicker as ProductPicker_bc39e63472277ac9ce269016c26178cd } from 
 import { QrPreview as QrPreview_724aee8eb58b4ba509948b9be4705487 } from '../../../collections/qr-codes/components/qr-preview'
 import { QrScanner as QrScanner_b9e2082c14d462b78a75c054e910ccc5 } from '../../../collections/qr-codes/components/qr-scanner/qr-scanner'
 import { QrExport as QrExport_894fd99b3a559808875307b5e846c1b2 } from '../../../collections/qr-codes/components/qr-export'
+import { ProformaActions as ProformaActions_43c3dcb00eb3f0bbec5d712786596782 } from '../../../collections/orders/components/proforma-actions'
 import { StockBoard as StockBoard_f7ad402b8f315d72c0c3252ba7c7439e } from '../../../collections/warehouse-stock/components/stock-board/stock-board'
 import { CatalogSettingsField as CatalogSettingsField_925b96ddbb5637cff88c867662b57194 } from '../../../globals/components/catalog-settings-field'
 import { CatalogPriceConfirmation as CatalogPriceConfirmation_925b96ddbb5637cff88c867662b57194 } from '../../../globals/components/catalog-settings-field'
@@ -67,6 +68,7 @@ export const importMap = {
   "/collections/qr-codes/components/qr-preview#QrPreview": QrPreview_724aee8eb58b4ba509948b9be4705487,
   "/collections/qr-codes/components/qr-scanner/qr-scanner#QrScanner": QrScanner_b9e2082c14d462b78a75c054e910ccc5,
   "/collections/qr-codes/components/qr-export#QrExport": QrExport_894fd99b3a559808875307b5e846c1b2,
+  "/collections/orders/components/proforma-actions#ProformaActions": ProformaActions_43c3dcb00eb3f0bbec5d712786596782,
   "/collections/warehouse-stock/components/stock-board/stock-board#StockBoard": StockBoard_f7ad402b8f315d72c0c3252ba7c7439e,
   "/globals/components/catalog-settings-field#CatalogSettingsField": CatalogSettingsField_925b96ddbb5637cff88c867662b57194,
   "/globals/components/catalog-settings-field#CatalogPriceConfirmation": CatalogPriceConfirmation_925b96ddbb5637cff88c867662b57194,
