@@ -22,12 +22,15 @@ export const ProductThumbnail = React.memo(function ProductThumbnail({
 }: ProductThumbnailProps) {
   if (isCompact) {
     return (
-      <ProductSmallImage
-        src={src}
-        thumbnail={thumbnail}
-        alt={alt}
-        className="size-14 aspect-square shrink-0 object-cover rounded-xl"
-      />
+      <span className="relative isolate block size-14 aspect-square shrink-0 bg-muted/15 rounded-xl overflow-hidden">
+        {blurCSS && <span aria-hidden className="absolute inset-0 -z-10 scale-125 blur-xl pointer-events-none" style={blurCSS} />}
+        <ProductSmallImage
+          src={src}
+          thumbnail={thumbnail}
+          alt={alt}
+          className="size-14 aspect-square object-cover rounded-xl"
+        />
+      </span>
     );
   }
   return (
