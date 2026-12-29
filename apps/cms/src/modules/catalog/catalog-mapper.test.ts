@@ -104,7 +104,6 @@ test('toFamilyOption keeps hidden modes and drops non-option fields', () => {
     'secondaryUnit',
     'approxCoverage',
     'description',
-    'cover',
     'photos',
     'updatedAt',
     'familyId',
@@ -132,6 +131,7 @@ test('toFamilyOption keeps hidden modes and drops non-option fields', () => {
     'itemsPerPack',
     'price',
     'stock',
+    'cover',
   ]) {
     assert.ok(field in optionRecord, `option must contain ${field}`)
   }
@@ -154,6 +154,19 @@ const media = (id: number, extra: object = {}) => ({
   updatedAt: '2026-01-01',
   ...extra,
 })
+test('toFamilyOption carries the card image: cover first, then the first gallery photo', () => {
+  const settings = defaultCatalogSettings()
+  const withCover = mapPublicProduct({ ...product, cover: media(1, { blurCSS }), gallery: [{ image: media(2) }] }, row, settings)
+  assert.deepEqual(toFamilyOption(withCover).cover, withCover.cover)
+  assert.ok(toFamilyOption(withCover).cover?.blurCSS)
+
+  const galleryOnly = mapPublicProduct({ ...product, cover: null, gallery: [{ image: media(2) }] }, row, settings)
+  assert.ok(galleryOnly.photos[0])
+  assert.deepEqual(toFamilyOption(galleryOnly).cover, galleryOnly.photos[0])
+
+  assert.equal(toFamilyOption(mapPublicProduct({ ...product, cover: null, gallery: [] }, row, settings)).cover, null)
+})
+
 test('blur placeholder: cover always, gallery only in detail, legacy records stay valid', () => {
   const withMedia: Product = {
     ...product,

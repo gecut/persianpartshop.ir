@@ -218,6 +218,11 @@ test('public catalog product operation enforces strict familyOptions', () => {
     })
   })
 
+  // 2b. An option may carry its card image; older CMS responses omit it (case 2)
+  const cover = { url: 'https://cdn.example/a.webp', width: 10, height: 10, alt: '' }
+  assert.deepEqual(PublicCatalogFamilyOptionSchema.parse({ ...option, cover }).cover, cover)
+  assert.equal(PublicCatalogFamilyOptionSchema.parse({ ...option, cover: null }).cover, null)
+
   // 3. Omitting familyOptions fails
   assert.throws(() => {
     catalogOperations.product.output.parse({ config, product })

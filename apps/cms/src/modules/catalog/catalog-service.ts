@@ -64,7 +64,7 @@ const projection = {
   family: true,
   updatedAt: true,
 } as ProductsSelect
-const { richDescription: _rich, cover: _cover, gallery: _gallery, ...familyProjection } = projection
+const { richDescription: _rich, ...familyProjection } = projection
 
 export function createCatalogService(req: PayloadRequest) {
   async function loadSettings() {

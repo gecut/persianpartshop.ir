@@ -206,6 +206,7 @@ export function toFamilyOption(
     unit: product.unit,
     weight: product.weight,
     itemsPerPack: product.itemsPerPack,
+    cover: product.cover ?? product.photos[0] ?? null,
     price: product.price,
     stock: product.stock,
   })
