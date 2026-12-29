@@ -137,6 +137,8 @@ export default defineConfig(({ mode }) => {
             "assets/**/*.{js,css,woff2,wasm}",
             "assets/images/persian-part-logo.png",
             "assets/images/persepolis-watermark.webp",
+            "assets/images/persepolis-emblem.svg",
+            "assets/images/persepolis-rosette.svg",
             "assets/images/placeholder.svg",
           ],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

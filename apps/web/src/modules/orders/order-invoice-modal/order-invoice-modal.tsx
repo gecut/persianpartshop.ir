@@ -9,8 +9,7 @@ import { InvoiceActionBar } from './_invoice-action-bar'
 import { InvoiceBuyerCard } from './_invoice-buyer-card'
 import { InvoiceHeader } from './_invoice-header'
 import { InvoiceItemsTable } from './_invoice-items-table'
-import { InvoiceSignatures } from './_invoice-signatures'
-import { InvoiceTerms } from './_invoice-terms'
+import { InvoiceNotice } from './_invoice-notice'
 import { InvoiceTotals } from './_invoice-totals'
 import { isCancelledOrderStatus } from './_proforma-helpers'
 import { useProformaPdf } from './_use-proforma-pdf'
@@ -105,7 +104,7 @@ export function OrderInvoiceModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs overflow-y-auto overscroll-contain print:static print:p-0 print:bg-white print:overflow-visible print:z-auto print:block print:w-full print:m-0"
+          className="fixed inset-0 z-50 outline-none bg-black/70 backdrop-blur-xs overflow-y-auto overscroll-contain print:static print:p-0 print:bg-white print:overflow-visible print:z-auto print:block print:w-full print:m-0"
         >
           <div className="min-h-full w-full flex flex-col items-center justify-start p-2 sm:p-4 md:p-6 pb-12 sm:pb-16 print:p-0 print:block print:w-full print:m-0">
             <InvoiceActionBar
@@ -162,7 +161,7 @@ export function OrderInvoiceModal({
             <div
               id="printable-invoice"
               data-selectable="true"
-              className="proforma-print-sheet w-full max-w-[560px] bg-surface text-foreground rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-6 border border-border/60 print:rounded-none print:shadow-none print:p-0 print:m-0 print:w-full print:max-w-none print:border-none text-start font-sans select-text box-border mx-auto"
+              className="proforma-print-sheet @container w-full max-w-[560px] bg-surface text-foreground rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-[35px] border border-border/60 print:rounded-none print:shadow-none print:p-0 print:m-0 print:w-full print:max-w-none print:border-none text-start font-sans select-text box-border mx-auto"
               dir="rtl"
             >
               <InvoiceHeader
@@ -171,7 +170,7 @@ export function OrderInvoiceModal({
               />
 
               {savedAt && (
-                <p className="mb-3 text-xs text-muted no-print">
+                <p className="mt-3 text-xs text-muted no-print">
                   نسخهٔ ذخیره‌شدهٔ سند · آخرین دریافت {formatPersianDateTime(savedAt)}
                 </p>
               )}
@@ -188,9 +187,7 @@ export function OrderInvoiceModal({
                   finalTotal={finalTotal}
                 />
 
-                <InvoiceTerms order={order} />
-
-                <InvoiceSignatures />
+                <InvoiceNotice />
               </div>
             </div>
           </div>

@@ -10,43 +10,40 @@ interface InvoiceTotalsProps {
 
 export function InvoiceTotals({ subtotal, discountAmount, taxAmount, finalTotal }: InvoiceTotalsProps) {
   const rounded = Math.round(finalTotal)
+  const adjustments: Array<[label: string, amount: number]> = []
+  if (discountAmount > 0) adjustments.push(['تخفیف', discountAmount])
+  if (taxAmount > 0) adjustments.push(['مالیات بر ارزش افزوده', taxAmount])
+  // Without adjustments the subtotal equals the payable amount.
+  if (adjustments.length > 0) adjustments.unshift(['جمع کالاها', subtotal])
 
   return (
-    <div className="w-full flex flex-col gap-2 sm:gap-3 mb-4 sm:mb-5">
-      <div className="w-full bg-default-100 rounded-xl sm:rounded-2xl text-xs overflow-hidden print:text-[9px] print:rounded-xl">
-        <div className="p-3 sm:p-3.5 space-y-2 sm:space-y-2.5 print:p-2 print:space-y-1.5">
-          {(discountAmount > 0 || taxAmount > 0) && (
-            <>
-              <div className="flex items-center justify-between text-foreground/80 whitespace-nowrap">
-                <span>جمع کالاها:</span>
-                <span className="font-bold">{formatToman(subtotal)} تومان</span>
-              </div>
+    <div className="mt-[13px] space-y-[13px]">
+      {adjustments.length > 0 && (
+        <dl className="space-y-2 px-4 text-xs text-foreground @md:px-[23px]">
+          {adjustments.map(([label, amount]) => (
+            <div key={label} className="flex justify-between gap-4">
+              <dt>{label}</dt>
+              <dd className="w-[82px] @md:w-[98px]">{formatToman(amount)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
-              {discountAmount > 0 && (
-                <div className="flex items-center justify-between text-danger pt-0.5 whitespace-nowrap font-bold">
-                  <span>تخفیف:</span>
-                  <span>- {formatToman(discountAmount)} تومان</span>
-                </div>
-              )}
-
-              {taxAmount > 0 && (
-                <div className="flex items-center justify-between text-foreground/80 pt-0.5 whitespace-nowrap">
-                  <span>مالیات بر ارزش افزوده:</span>
-                  <span className="font-bold">{formatToman(taxAmount)} تومان</span>
-                </div>
-              )}
-            </>
-          )}
-
-          <div className="flex items-center justify-between border-2 border-foreground rounded-xl px-3 py-2 font-extrabold text-xs sm:text-sm whitespace-nowrap print:text-[9px]">
-            <span>مبلغ قابل پرداخت:</span>
-            <span>{formatToman(finalTotal)} تومان</span>
-          </div>
-
-          <p className="text-[11px] text-muted print:text-[8.5px]">
-            به حروف: {Number.isSafeInteger(rounded) && rounded >= 0 ? tomanToPersianWords(rounded) : '—'}
-          </p>
-        </div>
+      <div className="relative flex min-h-[112px] flex-col justify-between gap-2 overflow-hidden rounded-[14px] bg-(--proforma-brand) px-4 py-4 font-bold text-white @md:min-h-[128px] @md:px-[23px] @md:py-5">
+        <img
+          src="/assets/images/persepolis-rosette.svg"
+          alt=""
+          aria-hidden="true"
+          className="absolute -end-28 top-1/2 size-44 -translate-y-1/2 @md:-end-[79px] @md:size-[219px]"
+        />
+        <p className="relative text-xs">مبلغ قابل پرداخت</p>
+        <p className="relative flex flex-wrap items-baseline gap-x-2">
+          <span className="text-[26px] leading-none font-extrabold @md:text-[37px]">{formatToman(finalTotal)}</span>
+          <span className="text-sm">تومان</span>
+        </p>
+        <p className="relative max-w-[340px] text-[11px] leading-relaxed">
+          {Number.isSafeInteger(rounded) && rounded >= 0 ? tomanToPersianWords(rounded) : '—'}
+        </p>
       </div>
     </div>
   )
