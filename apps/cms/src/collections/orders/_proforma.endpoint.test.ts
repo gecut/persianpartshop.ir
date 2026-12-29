@@ -280,12 +280,13 @@ test('buildProformaContentDisposition escapes unsafe characters and provides ASC
   assert.match(header, /^inline;\s*filename="proforma-42\.pdf";\s*filename\*=UTF-8''/)
 })
 
-test('mapOrderToProformaInput maps buyer tax codes, populated dimension fallback, grade label, and notes', () => {
+test('mapOrderToProformaInput maps the populated dimension fallback and grade label, and leaves private order data out', () => {
   const mapped = mapOrderToProformaInput(makeSampleOrder() as Parameters<typeof mapOrderToProformaInput>[0])
-  assert.equal(mapped.buyer.nationalCode, '0012345678')
-  assert.equal(mapped.buyer.economicCode, '411122233344')
   assert.equal(mapped.items[0]?.dimension, '۶۰×۱۲۰')
   assert.equal(mapped.items[0]?.grade, 'درجه ۱')
-  assert.equal(mapped.customerNotes, 'ارسال با باربری هماهنگ شود.')
+  const serialized = JSON.stringify(mapped)
+  for (const privateValue of ['0012345678', '411122233344', 'خیابان شریعتی', 'ارسال با باربری']) {
+    assert.ok(!serialized.includes(privateValue), privateValue)
+  }
   assert.equal(mapped.finalTotal, 36_000_000)
 })

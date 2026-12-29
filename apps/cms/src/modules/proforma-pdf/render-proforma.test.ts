@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  buildTypstDocument,
   escapeTypstString,
   renderProformaPdf,
   shouldAppendDimension,
@@ -119,7 +120,7 @@ test('shouldAppendDimension avoids duplicating dimensions already present in ful
   assert.equal(shouldAppendDimension('کاشی دیواری مرمر سفید', '   '), false)
 })
 
-test('renders 2-item order onto 1 A5 portrait page with tax IDs and dimension deduplication', async () => {
+test('renders 2-item order onto 1 A5 portrait page with dimension deduplication', async () => {
   const order: ProformaOrderInput = {
     orderNumber: 'PP-1405-1002',
     createdAt: '2026-11-24T09:42:00.000Z',
@@ -127,15 +128,11 @@ test('renders 2-item order onto 1 A5 portrait page with tax IDs and dimension de
       fullName: 'علی رضایی',
       phone: '09123456789',
       companyName: 'پخش کاشی و سرامیک آفتاب',
-      address: 'تهران، خیابان بنی‌هاشم، پلاک ۴۲',
-      nationalCode: '0012345678',
-      economicCode: '411122233344',
     },
     items: [
       {
         // Dimension already present inside fullName -> should NOT duplicate
         productName: 'سرامیک کلکته گلد پولیش ۶۰×۱۲۰',
-        productSku: 'CAL-GLD-60120',
         productType: 'tile',
         dimension: '60×120',
         cartonsPerPallet: 36,
@@ -147,7 +144,6 @@ test('renders 2-item order onto 1 A5 portrait page with tax IDs and dimension de
       {
         // Legacy order without dimension in productName -> should append dimension
         productName: 'کاشی دیواری مرمر سفید',
-        productSku: 'MRM-WHT-3090',
         productType: 'tile',
         dimension: '30×90',
         grade: 'درجه ۱',
@@ -162,7 +158,6 @@ test('renders 2-item order onto 1 A5 portrait page with tax IDs and dimension de
     discountAmount: 1_240_000,
     taxAmount: 4_230_000,
     finalTotal: 51_230_000,
-    customerNotes: 'تحویل در نوبت صبح با هماهنگی قبلی انجام شود.',
   }
 
   const pdf = await renderProformaPdf(order)
@@ -173,7 +168,6 @@ test('renders 2-item order onto 1 A5 portrait page with tax IDs and dimension de
 test('renders 30-item order across multiple A5 portrait pages', async () => {
   const items = Array.from({ length: 30 }, (_, index) => ({
     productName: `سرامیک طرح سنگ شماره ${index + 1} مات ۶۰×۱۲۰`,
-    productSku: `SKU-TILE-${String(index + 1).padStart(3, '0')}`,
     productType: 'tile' as const,
     dimension: '۶۰×۱۲۰',
     cartonsPerPallet: 32,
@@ -192,7 +186,6 @@ test('renders 30-item order across multiple A5 portrait pages', async () => {
       fullName: 'شرکت ساختمانی پارس',
       phone: '09120001122',
       companyName: 'گروه معماری پارس',
-      address: 'اصفهان، شهرک صنعتی جی، فاز ۲',
     },
     items,
     subtotal,
@@ -215,14 +208,10 @@ test('renders safely with adversarial Typst injection payloads and other-type it
       fullName: `خریدار ${adversarial}`,
       phone: null,
       companyName: adversarial,
-      address: `نشانی خط اول\n${adversarial}`,
-      nationalCode: null,
-      economicCode: null,
     },
     items: [
       {
         productName: `چسب پودری ${adversarial}`,
-        productSku: adversarial,
         productType: 'other',
         unit: 'bag',
         cartonCount: 15,
@@ -235,9 +224,62 @@ test('renders safely with adversarial Typst injection payloads and other-type it
     discountAmount: null,
     taxAmount: null,
     finalTotal: 2_775_000,
-    customerNotes: adversarial,
   }
 
   const pdf = await renderProformaPdf(order)
   assertValidA5PortraitPdf(pdf, 1)
+})
+
+const makeOrder = (itemCount: number, overrides: Partial<ProformaOrderInput> = {}): ProformaOrderInput => ({
+  orderNumber: '1042',
+  createdAt: '2026-12-30T11:00:00.000Z',
+  buyer: { fullName: 'کامران سهرابی', phone: '09131234567', companyName: 'شرکت ساختمانی آرمان بنا' },
+  items: Array.from({ length: itemCount }, () => ({
+    productName: 'کالاکاتا گلد سفید پولیش ۶۰×۱۲۰',
+    productType: 'tile',
+    grade: 'درجه ۱',
+    cartonsPerPallet: 36,
+    cartonCount: 70,
+    deliverableArea: 100.8,
+    unitPrice: 685_000,
+    totalPrice: 69_048_000,
+  })),
+  subtotal: 69_048_000 * itemCount,
+  finalTotal: 69_048_000 * itemCount,
+  ...overrides,
+})
+
+test('states that the proforma is informational and has no signature box', () => {
+  const source = buildTypstDocument(makeOrder(1))
+  assert.ok(source.includes('ارزش قانونی ندارد'))
+  assert.ok(source.includes('در ساعات کاری با واحد فروش تماس بگیرید'))
+  assert.ok(!source.includes('مهر و امضا'))
+})
+
+test('shows Tehran issue date and a 24-hour price validity', () => {
+  const source = buildTypstDocument(makeOrder(1))
+  assert.ok(source.includes('۹ دی ۱۴۰۵'))
+  assert.ok(source.includes('۱۰ دی ۱۴۰۵'))
+  assert.ok(source.includes('۱۴:۳۰'))
+})
+
+test('lists the subtotal only when a discount or tax changes the payable amount', () => {
+  const plain = buildTypstDocument(makeOrder(1))
+  for (const label of ['جمع کالاها', 'تخفیف', 'مالیات']) assert.ok(!plain.includes(label), label)
+
+  const discounted = buildTypstDocument(makeOrder(1, { discountAmount: 1_000_000 }))
+  assert.ok(discounted.includes('جمع کالاها'))
+  assert.ok(discounted.includes('تخفیف'))
+  assert.ok(!discounted.includes('مالیات'))
+})
+
+test('does not repeat the package count for non-tile units', () => {
+  const adhesive = { productName: 'چسب کاشی', productType: 'other', unit: 'bag', cartonCount: 45, deliverableArea: 45, unitPrice: 185_000, totalPrice: 8_325_000 }
+  const source = buildTypstDocument(makeOrder(0, { items: [adhesive] }))
+  assert.equal(source.split('"۴۵"').length - 1, 1)
+})
+
+test('keeps a 16-item order with discount and tax on two pages', async () => {
+  const pdf = await renderProformaPdf(makeOrder(16, { discountAmount: 25_000_000, taxAmount: 100_000_000 }))
+  assert.equal(assertValidA5PortraitPdf(pdf).length, 2)
 })

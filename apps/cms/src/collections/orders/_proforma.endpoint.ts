@@ -20,7 +20,6 @@ type OrderItemWithExtras = Order['items'][number] & {
 
 type OrderWithExtras = Order & {
   totalAmount?: number | null
-  customerNotes?: string | null
 }
 
 export function parseProformaOrderId(raw: unknown): number | null {
@@ -109,9 +108,6 @@ export function mapOrderToProformaInput(order: OrderWithExtras): ProformaOrderIn
     fullName: userObj?.fullName?.trim() || '—',
     phone: userObj?.phone ?? null,
     companyName: userObj?.companyName ?? null,
-    address: userObj?.address ?? null,
-    nationalCode: userObj?.nationalCode ?? null,
-    economicCode: userObj?.economicCode ?? null,
   }
 
   const rawItems = Array.isArray(order.items) ? (order.items as OrderItemWithExtras[]) : []
@@ -127,7 +123,6 @@ export function mapOrderToProformaInput(order: OrderWithExtras): ProformaOrderIn
 
     return {
       productName,
-      productSku: item.productSku ?? productObj?.sku ?? null,
       productType,
       dimension: resolveProductDimension(item, productObj, productType),
       grade: resolveGradeLabel(item.grade ?? productObj?.grade),
@@ -156,8 +151,6 @@ export function mapOrderToProformaInput(order: OrderWithExtras): ProformaOrderIn
     discountAmount: order.discountAmount ?? 0,
     taxAmount: order.taxAmount ?? 0,
     finalTotal,
-    deliveryAddress: order.deliveryAddress ?? null,
-    customerNotes: order.customerNotes ?? order.notes ?? null,
   }
 }
 
