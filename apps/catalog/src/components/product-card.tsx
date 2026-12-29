@@ -37,7 +37,8 @@ export function ProductCard({
   const displayName = productCardName(formatProductName(product), product.thicknessMm)
   const thicknessLabel = formatThicknessMm(product.thicknessMm)
   const photo =
-    ('cover' in product ? (product.cover ?? product.photos[0]) : null) ??
+    product.cover ??
+    ('photos' in product ? product.photos[0] : null) ??
     config.fallbackImage
   const unavailable =
     product.stock.mode !== 'hidden' && product.stock.status === 'out_of_stock'

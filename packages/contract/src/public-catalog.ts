@@ -309,6 +309,7 @@ export const PublicCatalogFamilyOptionSchema = PublicCatalogProductSchema.pick({
   unit: true,
   weight: true,
   itemsPerPack: true,
+  cover: true,
   price: true,
   stock: true,
 }).strict()

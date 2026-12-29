@@ -15,6 +15,7 @@ function createOption(
     brand: null,
     dimension: null,
     color: null,
+    cover: null,
     grade: null,
     tags: [],
     width: null,
